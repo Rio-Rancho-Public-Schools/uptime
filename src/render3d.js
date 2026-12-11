@@ -540,6 +540,7 @@ R3.onEvent = function (e, s) {
     case 'build': case 'upgrade': { const Pd = S.PADS[e.pad]; if (Pd) burstConf(wx(Pd.x), H_SERVER + 0.6, wz(Pd.y + 18), 12, ['#f5c842', '#ffffff'], 1, 2.2); break; }
     case 'leak': burstConf(wx(S.CORE.x), H_SERVER + 0.9, wz(S.CORE.y), 12, ['#555', '#777', '#999'], 1, 1.5); shake(0.045); break;
     case 'shivHit': shake(0.055); break;
+    case 'mbLand': if (e.inView) shake(e.first ? 0.09 : 0.03); break; // the beam lands him: strong on the first arrival, light after (off with reduced motion)
     case 'mistake': shake(0.11); break;
     case 'scream': antic = R.opts.reduced ? 0 : 0.15; screamQueued = true; break;
     case 'roundWon': burstConf(wx(S.DESK.x), 1.3, wz(S.DESK.y + 60), 24, ['#f5c842', '#2a6fd6', '#ffffff'], 1.6, 3); break;
@@ -983,7 +984,7 @@ function buildWing(s) {
     const lf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.3, (ez[1] - ez[0]) / 2 - 0.02), lockM); lf.position.set(0, 0.65, (i ? -1 : 1) * ((ez[1] - ez[0]) / 4)); lf.castShadow = true; piv.add(lf);
     leaves.push(piv);
   }
-  const plLock = add(new THREE.PlaneGeometry(0.7, 0.18), P('LOCKED', 0.7, 0.18, '#b0262a', '#fffaf0', 44), x1 - 0.09, 1.0, (ez[0] + ez[1]) / 2); plLock.rotation.y = -Math.PI / 2;
+  const bud = !!(H.mb && H.mb.budget), plLock = add(new THREE.PlaneGeometry(bud ? 1.15 : 0.7, 0.18), P(bud ? 'NOT IN THE BUDGET' : 'LOCKED', bud ? 1.15 : 0.7, 0.18, '#b0262a', '#fffaf0', bud ? 30 : 44), x1 - 0.09, 1.0, (ez[0] + ez[1]) / 2); plLock.rotation.y = -Math.PI / 2;
   const plOpen = add(new THREE.PlaneGeometry(0.7, 0.18), P('OPEN', 0.7, 0.18, '#3c9a5f', '#fffaf0', 50), x1 - 0.09, 1.0, (ez[0] + ez[1]) / 2); plOpen.rotation.y = -Math.PI / 2;
   const glowM = new THREE.MeshBasicMaterial({ color: '#7dffa8', transparent: true, opacity: 0.0, toneMapped: false, side: THREE.DoubleSide }); glowM.userData.own = true;
   const glowP = add(new THREE.PlaneGeometry(ez[1] - ez[0], 1.4), glowM, x1 - 0.005, 0.7, (ez[0] + ez[1]) / 2); glowP.rotation.y = -Math.PI / 2;
@@ -1096,7 +1097,16 @@ function drawBossRoom(s, now) {
 
 // ---- MONEY BAGS in the hall (phase 1): five money trees on the far wall, the UFO that beams him in/out, him, the red "$" ring, the bill in
 // the air, floor cash, and the bills above Adan while he counts. Pure drawing from s.hall.mb (the sim decides everything).
-let mbRing = null, mbDollar = null, mbCashRings = [];
+let mbRing = null, mbDollar = null, mbCashRings = [], mbPool = [], mbStar = null, mbCutM = null;
+function mbPoolGet(i) {
+  if (!mbPool[i]) {
+    const mkM = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.46, 32).rotateX(-Math.PI / 2), mkM('#ff2a1e', 0.9)), disc = new THREE.Mesh(new THREE.CircleGeometry(0.3, 32).rotateX(-Math.PI / 2), mkM('#ff3b30', 0.28));
+    const dol = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: mbDollar.material.map, transparent: true, toneMapped: false, depthWrite: false, depthTest: false }));
+    ring.renderOrder = disc.renderOrder = 8; dol.renderOrder = 9; schoolGroup.add(ring); schoolGroup.add(disc); schoolGroup.add(dol); mbPool[i] = { ring: ring, disc: disc, dol: dol };
+  }
+  return mbPool[i];
+}
 function drawMoneyBagsHall(s, now) {
   const H = s.hall, M = H.mb;
   if (!mbRing) {
@@ -1107,13 +1117,13 @@ function drawMoneyBagsHall(s, now) {
     schoolGroup.add(mbRing); schoolGroup.add(mbDollar);
     for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.29, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#3cdc6a', transparent: true, opacity: 0.85, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); r.renderOrder = 5; r.visible = false; schoolGroup.add(r); mbCashRings.push(r); }
   }
-  if (!M || wingLevel !== H.level) { mbRing.visible = mbDollar.visible = false; mbCashRings.forEach((r) => { r.visible = false; }); return; } // (the global pool sweep in R3.draw removes the cards)
+  if (!M || wingLevel !== H.level) { mbRing.visible = mbDollar.visible = false; mbCashRings.forEach((r) => { r.visible = false; }); mbPool.forEach((q) => { q.ring.visible = q.disc.visible = q.dol.visible = false; }); if (mbStar) mbStar.visible = false; if (mbCutM) mbCutM.visible = false; return; } // (the global pool sweep in R3.draw removes the cards)
   const K = SHIV_CARD_H / 1.055, rowY = S.ROW_Y[0], gy = groundY(rowY), zT = wz(rowY + 2), HOLD = S.HALL.MB_ADAN_COUNT;
   // the trees (every wing but the boss's): bills, ornaments, a star. Level 1 has a "BACK IN 5 MIN" sign on the first one; rush levels hang the meeting sign
   M.trees.forEach((col, i) => {
     const x = wx(S.cellX(col));
     card('mbp', 'tree' + i).set(spriteE('prop_moneytree'), 1.5 * K, false, false).at(x, gy, zT, 1);
-    const txt = M.meeting ? 'IN A BUDGET MEETING' : (H.level === 1 && i === 0 ? 'BACK IN 5 MIN' : null);
+    const txt = M.budget ? 'BUDGET FREEZE' : M.meeting ? 'IN A BUDGET MEETING' : (H.level === 1 && i === 0 ? 'BACK IN 5 MIN' : null);
     if (txt) card('mbp', 'sign' + i).set(nameTagE(txt, '#fff3c2', '#7a1a10'), 0.62 * K, false, false).at(x, gy + 0.02, zT + 0.12, 1);
   });
   const A = M.act, sh = s.shiv, shx = S.shivX(s);
@@ -1157,13 +1167,52 @@ function drawMoneyBagsHall(s, now) {
       if (A.phase === 'idle' && H.fixT > 0) { const w = card('mbp', 'wait').set(nameTagE('WAITING...', '#fff3c2', '#7a1a10'), 0.3 * K, false, false).at(bx, gy + 1.42 * K + 0.3, bz + 0.05, 1); void w; }
     }
   }
-  // the red $ ring on the marked square: shrinks and pulses through the wind-up, steady in flight
-  const mk = M.marks[0];
-  mbRing.visible = mbDollar.visible = !!mk;
-  if (mk) {
-    const ty = S.ROW_Y[mk.row], f = Math.min(1, (s.t - mk.t0) / Math.max(0.01, mk.dur - S.HALL.MB_FLIGHT));
-    mbRing.position.set(wx(S.cellX(mk.col)), groundY(ty) + 0.02, wz(ty + 10)); mbDollar.position.copy(mbRing.position); mbDollar.position.y += 0.005;
-    const k = 1.35 - 0.5 * f; mbRing.scale.set(k, 1, k); mbRing.material.opacity = 0.5 + 0.4 * Math.abs(Math.sin(now * (f < 1 ? 14 : 22)));
+  // the marked squares: RED "$" rings (big, bright, pulsing, drawn over the floor decals and Shiv's feet), a GOLD STAR + "CATCH!" for the golden PO, the budget cut lane line
+  mbRing.visible = mbDollar.visible = false;
+  mbPool.forEach((q) => { q.ring.visible = q.disc.visible = q.dol.visible = false; });
+  const reds = M.marks.filter((m) => m.kind !== 'gold'), golds = M.marks.filter((m) => m.kind === 'gold');
+  reds.slice(0, 4).forEach((mk, i) => {
+    const q = mbPoolGet(i), ty = S.ROW_Y[mk.row], f = Math.min(1, (s.t - mk.t0) / Math.max(0.01, mk.dur - S.HALL.MB_FLIGHT));
+    q.ring.position.set(wx(S.cellX(mk.col)), groundY(ty) + 0.04, wz(ty + 10)); q.disc.position.copy(q.ring.position); q.dol.position.copy(q.ring.position); q.dol.position.y += 0.005;
+    const k = 1.25 - 0.3 * f, pul = 0.55 + 0.45 * Math.abs(Math.sin(now * (f < 1 ? 14 : 22)));
+    q.ring.scale.set(k, 1, k); q.disc.scale.set(k, 1, k); q.dol.scale.set(k * 0.9, 1, k * 0.9); q.ring.material.opacity = 0.55 + 0.45 * pul; q.disc.material.opacity = 0.18 + 0.2 * pul; q.dol.material.opacity = 1;
+    q.ring.visible = q.disc.visible = q.dol.visible = true;
+  });
+  if (!mbStar) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.translate(128, 132); g.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 52 : 118, an = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(an) * r, Math.sin(an) * r); } g.closePath();
+    g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#8a5a00'; g.stroke(); g.fillStyle = '#fff6b0'; g.beginPath(); g.arc(0, 0, 30, 0, 7); g.fill();
+    mbStar = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvasTex(cv), transparent: true, toneMapped: false, depthWrite: false, depthTest: false })); mbStar.renderOrder = 8; schoolGroup.add(mbStar);
+  }
+  mbStar.visible = golds.length > 0;
+  if (golds.length) {
+    const mk = golds[0], ty = S.ROW_Y[mk.row], sp = 1 + 0.12 * Math.sin(now * 9);
+    mbStar.position.set(wx(S.cellX(mk.col)), groundY(ty) + 0.05, wz(ty + 10)); mbStar.scale.set(sp, 1, sp); mbStar.rotation.y = Math.sin(now * 3) * 0.25;
+    const lb = card('mbp', 'catch').set(nameTagE('CATCH!', '#f5c842', '#5a3a00'), 0.3 * K, false, false).at(mbStar.position.x, groundY(ty) + 0.75 + Math.abs(Math.sin(now * 6)) * 0.06, mbStar.position.z, 1); void lb;
+  }
+  if (!mbCutM) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = 'rgba(255,40,30,0.30)'; g.fillRect(0, 0, 512, 64);
+    g.strokeStyle = '#ff2a1e'; g.lineWidth = 8; g.setLineDash([26, 16]); g.strokeRect(6, 8, 500, 48);
+    mbCutM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvasTex(cv), transparent: true, toneMapped: false, depthWrite: false, depthTest: false })); mbCutM.renderOrder = 7; schoolGroup.add(mbCutM);
+  }
+  mbCutM.visible = !!M.cut;
+  if (M.cut) {
+    const C = M.cut, ty = S.ROW_Y[C.row], x0 = wx(S.cellX(C.c0)) - 0.32, x1 = wx(S.cellX(C.c1)) + 0.32, cx = (x0 + x1) / 2;
+    mbCutM.position.set(cx, groundY(ty) + 0.045, wz(ty + 10)); mbCutM.scale.set(x1 - x0, 1, 0.5); mbCutM.material.opacity = 0.65 + 0.35 * Math.abs(Math.sin(now * 8));
+    card('mbp', 'cutlbl').set(nameTagE('BUDGET CUT', '#c8102e', '#ffffff'), 0.34 * K, false, false).at(cx, groundY(ty) + 0.55, wz(ty + 10), 1);
+    card('mbp', 'cutl0').set(nameTagE('SNIP', '#fff3c2', '#7a1a10'), 0.24 * K, false, false).at(x0 + 0.2, groundY(ty) + 0.4, wz(ty + 10), 1);
+    card('mbp', 'cutl1').set(nameTagE('SNIP', '#fff3c2', '#7a1a10'), 0.24 * K, false, false).at(x1 - 0.2, groundY(ty) + 0.4, wz(ty + 10), 1);
+  }
+  // BUDGET SEASON: the Grand Money Tree with him in front of it, his desk clock; bills rain when the tree pays out
+  if (M.meet) {
+    const Z = M.meet, gx = wx(S.cellX(S.HALL.MB_MEET_COL));
+    card('mbp', 'gtree').set(spriteE('prop_moneytree'), 2.3 * K, false, false).at(gx, gy, zT - 0.05, 1);
+    const pose = M.panicT > 0 ? 'moneybags_panic' : M.laughT > 0 ? 'moneybags_laugh' : Z.wind > 0 ? 'moneybags_throw_wind' : 'moneybags_idle';
+    card('mbp', 'mbm').set(spriteE(pose), 1.25 * K, shx > gx, false).at(gx + 0.95, gy, zT + 0.15, 1);
+    card('mbp', 'mbmtag').set(nameTagE(S.HALL.MB_NAME.toUpperCase(), '#c8102e', '#ffffff'), 0.36 * K, false, false).at(gx + 0.95, gy + 1.42 * K, zT + 0.2, 1);
+    const lf = Math.max(0, Math.ceil(Z.left)), clk = Z.won ? 'FISCAL YEAR CLOSED' : Z.entered ? 'FISCAL YEAR ENDS IN 0:' + (lf < 10 ? '0' : '') + lf : 'BUDGET SEASON';
+    card('mbp', 'mbclk').set(nameTagE(clk, Z.entered && lf <= 10 && !Z.won ? '#b0262a' : '#fff3c2', Z.entered && lf <= 10 && !Z.won ? '#ffffff' : '#7a1a10'), 0.34 * K, false, false).at(gx - 0.2, gy + 2.0 * K, zT + 0.2, 1);
+    if (Z.won && Z.winT != null && s.t - Z.winT < 2.5) for (let i = 0; i < 14; i++) { const ph = (now * 0.9 + i * 0.37) % 1, cc = card('mbp', 'rain' + i).set(spriteE('prop_bill'), 0.24 * K, false, false).at(gx - 2.5 + (i / 13) * 5 + Math.sin(now * 3 + i) * 0.2, gy + 2.4 * K * (1 - ph), zT + 0.3, 1); cc.g.rotation.z = now * 3 + i; }
   }
   // the bill in the air
   M.air.forEach((b, i) => {

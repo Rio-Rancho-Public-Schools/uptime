@@ -146,17 +146,26 @@
     // debug (Money Bags): ?mb=ufo | wind | fly | hit | cash | adan | jar  (level >= 2; Shiv stands on column 11 of the near row; hold the picture with &freeze=)
     if (G.mode === 'hall' && params.get('mb') && G.s.hall.mb) {
       var MQ = params.get('mb'), HM = G.s.hall, MM = HM.mb, shm = G.s.shiv; G.bot = null; HM.chaser = (MQ === 'adan') ? HM.chaser : null; shm.col = 11; shm.row = 5; shm.hop = null; shm.invT = 0; MM.dropT = 0;
-      var A0 = function () { return MM.act; };
+      var A0 = function () { return MM.act; }; if (/^(gold|fan|cut|snip)$/.test(MQ)) MM.forceKind = MQ === 'snip' ? 'cut' : MQ;
       function upTo(fn, maxT) { for (var q = 0; q < (maxT || 900) && !fn(); q++) S.step(G.s); }
       if (MQ === 'adan') { HM.chaser = { x: S.cellX(30) - 200, row: 5, cool: 0, dash: null, tail: true, waitT: 0, speed: 100, dir: 1, count: 0 }; shm.col = 27; shm.row = 0; MM.dropT = 999; MM.cash.push({ id: 90, col: 30, row: 5, t: 5 }); MM.cash.push({ id: 91, col: 33, row: 5, t: 4 }); upTo(function () { return HM.chaser.count > 0.5; }, 600); }
       else { upTo(function () { return A0() && A0().phase === (MQ === 'ufo' ? 'beam' : 'idle') && (MQ !== 'ufo' || A0().age > 1.0); });
         if (MQ !== 'ufo') { var tFly = 0; upTo(function () { return A0() && A0().phase === 'wind'; }, 900);
-          if (MQ === 'wind') upTo(function () { return A0().wind < S.mbWind(HM.level) - 0.15; });
+          if (MQ === 'snip') { upTo(function () { return MM.stats.cuts > 0; }, 900); for (var qs = 0; qs < 6; qs++) S.step(G.s); }
+          if (MQ === 'wind' || MQ === 'gold' || MQ === 'fan' || MQ === 'cut') upTo(function () { return A0().wind < S.mbWind(HM.level) - 0.15; });
           if (MQ === 'fly') upTo(function () { return MM.air.length && MM.air[0].t > 0.1; });
           if (MQ === 'hit') upTo(function () { return shm.stunT > 0.3; });
           if (MQ === 'cash' || MQ === 'jar') { S.queueHop(G.s, 1, 0); upTo(function () { return MM.cash.length > 0; }); if (MQ === 'jar') HM.jar = 3; for (var qq = 0; qq < 40; qq++) S.step(G.s); }
         } }
       HM.hintsOnce = true;
+    }
+    // debug (BUDGET SEASON, level 8/13/18): ?mb=meet (arena entered, 0/3) | meetwind (first volley winding up) | panic (clock at 0:08) | meetwin
+    if (G.mode === 'hall' && G.s.hall.mb && G.s.hall.mb.meet && /^(meet|meetwind|panic|meetwin)$/.test(params.get('mb') || '')) {
+      var MQ2 = params.get('mb'), HZ = G.s.hall, MZ = HZ.mb.meet, shz2 = G.s.shiv; G.bot = null; HZ.chaser = null; HZ.levelT0 = -30; HZ.done = HZ.need; HZ.ticket = null; HZ.fixT = 0; MZ.armed = true; shz2.col = 44; shz2.row = 5; shz2.hop = null; shz2.invT = 99; shz2.face = 1;
+      for (var q2 = 0; q2 < 10; q2++) S.step(G.s);
+      if (MQ2 !== 'meet') { for (var q3 = 0; q3 < 900 && !(MZ.wind > 0 && MZ.wind < 0.6); q3++) { shz2.invT = 99; S.step(G.s); } }
+      if (MQ2 === 'panic') { MZ.t = 32; MZ.left = 8; }
+      if (MQ2 === 'meetwin') { for (var q4 = 0; q4 < 3; q4++) { MZ.sigs = 2; } shz2.invT = 99; }
     }
     if (G.mode === 'hall' && params.get('catch') === '1') { G.s.hall.card = S.ADAN_ASKS[0]; G.s.hall.cardT = 2.4; G.s.shiv.stunT = 0.9; G.s.shiv.hitKind = 'adan'; }
     G.state = 'play'; stateT = 0; acc = 0; hitstop = 0;
@@ -302,8 +311,9 @@
         case 'levelStart': sfx('wave_banner'); if (Au.currentMusic() !== hallMusic(s.hall)) Au.playMusic(hallMusic(s.hall)); if (e.adan) UI.bark('adan_morning', { boss: true }); break;
         case 'fixStart': sfx('ticket_tick', { vol: 0.8 }); break;
         // MONEY BAGS (hall): the sim decides everything; this is sound, captions, floating text, his voice and the first-appearance song
-        case 'mbDrop': sfx('tower_popup'); sfx('beacon_pulse', { vol: 0.5 }); if (e.first && !(params.get('nosong') === '1')) { if (Au.playSegment && Au.playSegment('moneybags', 64, 30, hallMusic(s.hall))) UI.showCaption('NOW PLAYING: "Money Bags Baker"', 4, 1); } break;
-        case 'mbLand': sfx('buy', { vol: 0.8 }); break;
+        case 'mbDrop': sfx('tower_popup'); sfx('ufo_swoop', { vol: e.first ? 1 : 0.8 }); setTimeout(function () { sfx('ufo_beam_hum', { vol: 0.7 }); }, 700); break;
+        // the first landing IN VIEW in a run starts the song (64-94 s of the file); a later level / boss track switch waits until it ends (audio.js)
+        case 'mbLand': sfx('buy', { vol: 0.8 }); if (e.first && e.inView && !(params.get('nosong') === '1')) { if (Au.playSegment && Au.playSegment('moneybags', 64, 30, hallMusic(s.hall))) UI.showCaption('NOW PLAYING: "Money Bags Baker"', 4, 1); } break;
         case 'mbWind': sfx('phone_buzz', { vol: 0.6 }); break;
         case 'mbThrow': sfx('paper_plane'); break;
         case 'mbWait': UI.showCaption("MONEY BAGS: I'll wait. Work order in progress.", 2.2, 0); break;

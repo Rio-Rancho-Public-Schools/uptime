@@ -179,6 +179,7 @@
       case 'leak': part(S.CORE.x, S.CORE.y, 10, 'toner', '#555'); R.addShake(4); break;
       case 'shivHit': R.addShake(5); part(e.x, e.y, 4, 'spark', '#fff'); break;
       case 'scream': burst = 1.0; R.addShake(8); for (var q = 0; q < 24; q++) part(100 + Math.random() * 1080, 80, 1, 'conf', '#ffffff'); break;
+      case 'mbLand': if (e.first && e.inView) banner = { text: 'MONEY BAGS HAS LANDED!', t: 0 }; break;
       case 'waveStart': banner = { text: e.boss ? e.name : 'WAVE ' + e.wave + ': ' + e.name, t: 0, boss: e.boss }; break;
       case 'waveClear': float('WAVE CLEAR  +' + e.bonus + ' TICKETS', 640, 200, C.blue, 30, 2); break;
       case 'roundWon': if (e.key !== 'down') float('GOOD CATCH', 1000, 170, C.blue, 34, 1.6); part(1060, 120, 12, 'conf', C.yellow); break;
@@ -1436,7 +1437,7 @@
     // Money Bags: the one-time hints (Sim.hallHint), a second pill under the objective; drawHallGuide only runs with Show hints on
     var mh = S2.hallHint ? S2.hallHint(s) : null;
     if (mh) {
-      ctx.font = '800 20px ' + FB; var mw = Math.min(700, 40 + ctx.measureText(mh.text).width), mx = 12, my = 72;
+      ctx.font = '800 20px ' + FB; var mw = Math.min(700, 40 + ctx.measureText(mh.text).width), mx = 12, my = 604;
       box(mx, my, mw, 34, mh.id === 'mb-ring' ? '#ffe4e0' : '#eaffef', { lw: 3, shadow: 4, edge: mh.id === 'mb-ring' ? '#b0262a' : '#3c9a5f', seed: 31 });
       text(mh.text, mx + mw / 2, my + 18, 20, mh.id === 'mb-ring' ? C.red : C.green, 'center', 'b');
     }
@@ -1557,6 +1558,9 @@
     text(hkey + ': CABLE HOOK x' + H.cable, 119, 21, 16, hk ? '#fff' : '#dcdde0', 'center', 'b');
     // the petty-cash jar (Money Bags): every 5 pocketed bills = a signed PO = +1 cable charge. Shown from level 2 on (never on the boss wing).
     if (H.mb && H.level >= 2) { box(12, 40, 214, 26, '#2e7d4f', { lw: 2, shadow: 2, seed: 96 }); text('PETTY CASH ' + H.jar + '/' + S2.HALL.MB_JAR, 119, 53, 15, '#fff', 'center', 'b'); }
+    // BUDGET SEASON chips: purchase orders signed, and the fiscal-year clock once Shiv is in the arena
+    if (H.mb && H.mb.meet && H.mb.meet.armed) { var Zm = H.mb.meet; box(12, 70, 214, 26, '#8a6a10', { lw: 2, shadow: 2, seed: 97 }); text('PURCHASE ORDERS ' + Math.min(3, Zm.sigs) + '/3', 119, 83, 15, '#fff', 'center', 'b');
+      if (Zm.entered && !Zm.won) { var lf = Math.max(0, Math.ceil(Zm.left)); box(12, 100, 214, 26, lf <= 10 ? '#b0262a' : '#2e4a7a', { lw: 2, shadow: 2, seed: 98 }); text('FISCAL YEAR ENDS IN 0:' + (lf < 10 ? '0' : '') + lf, 119, 113, 15, '#fff', 'center', 'b'); } }
     // level start banner
     var age = s.t - H.levelT0;
     if (H.phase === 'run' && age > 0.55 && age < 3.1) { age -= 0.5;

@@ -7,5 +7,5 @@
 (function () {
   'use strict';
   window.UPTIME = window.UPTIME || {};
-  window.UPTIME.Config = { LEADERBOARD_URL: '' };
+  window.UPTIME.Config = { LEADERBOARD_URL: 'https://script.google.com/macros/s/AKfycbzy2K8VLVaNAYVBm4mfFvjNgVDbAERl8chBsIZEtk1JDl3T1wG6mzVeMq3k-PcdOSDhrA/exec' };
 })();

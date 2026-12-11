@@ -70,7 +70,7 @@
   // (event mbSay, at most one per 7 s) and which slot; this picks the next line in the slot (no repeats until all were used),
   // plays it through the VO bus with the music ducked, and shows it as a caption. Never talks over itself.
   var MB_SLOTS = { appear: ['mb_v1_laptop_cash', 'mb_v2_spend_budget', 'mb_v3_found_budget'], wind: ['mb_v5_no_po', 'mb_v6_approved'], throw: ['mb_v7_toner', 'mb_v8_cyber_dollar'],
-    hit: ['mb_v9_funded', 'mb_v10_waste_properly'], miss: ['mb_v11_dodged', 'mb_v12_receipt'], adan: ['mb_v14_not_gift_card', 'mb_v15_funding_adan'], exit: ['mb_v16_under_budget'], next: ['mb_v17_next_wing'] };
+    hit: ['mb_v9_funded', 'mb_v10_waste_properly'], miss: ['mb_v11_dodged', 'mb_v12_receipt'], adan: ['mb_v14_not_gift_card', 'mb_v15_funding_adan'], exit: ['mb_v16_under_budget'], next: ['mb_v17_next_wing'], gold: ['mb_v13_signed_po'], arena: ['mb_v18_arena'], clock: ['mb_v19_fiscal_year'], win: ['mb_v20_po_approved'] };
   var mbUsed = {}, mbBusyUntil = 0;
   UI.MB_SLOTS = MB_SLOTS;
   UI.mbSay = function (slot, force) {

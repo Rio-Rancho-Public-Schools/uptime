@@ -286,5 +286,17 @@
   "file": "page_tear.mp3",
   "dur": 0.418,
   "loop": false
+ },
+ {
+  "name": "ufo_swoop",
+  "file": "ufo_swoop.mp3",
+  "dur": 2.377,
+  "loop": false
+ },
+ {
+  "name": "ufo_beam_hum",
+  "file": "ufo_beam_hum.mp3",
+  "dur": 1.515,
+  "loop": false
  }
 ]

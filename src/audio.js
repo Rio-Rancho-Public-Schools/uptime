@@ -132,6 +132,7 @@
   function menuNext(key) { if (curKey === key && MENU_NEXT[key]) { curKey = null; Au.playMusic(MENU_NEXT[key]); } }
   Au.playMusic = function (key) {
     if (curKey === key) return;
+    if (segActive && key !== segActive && key !== 'gameover' && key !== 'victory' && key !== 'title') { segBack = key; return; } // the 30 s song is never cut off by a level / boss track switch: the newest request plays when it ends
     if (!unlocked) { Au.pendingMusic = key; return; }
     Au.stopMusic(0.5);
     curKey = key;
@@ -170,11 +171,12 @@
     var m = Au.music[key]; if (!m && canFetch) return false;
     var file = m ? m.file : key + '.mp3', url = 'assets/music/' + file;
     Au.stopMusic(0.5);
-    curKey = key; var token = ++segToken;
-    function finish() { if (segToken !== token || curKey !== key) return; curKey = null; cur = null; if (onDone) onDone(); if (back) Au.playMusic(back); }
+    curKey = key; var token = ++segToken; segActive = key; segBack = null; var tReq = ac ? ac.currentTime : 0;
+    function finish() { if (segToken !== token || curKey !== key) return; curKey = null; cur = null; segActive = null; var nb = segBack || back; segBack = null; if (onDone) onDone(); if (nb) Au.playMusic(nb); }
     if (ac && canFetch) {
       getBuf(url, function (b) {
         if (segToken !== token || curKey !== key) return;
+        if (ac.currentTime - tReq > 6) { finish(); return; } // the 3 MB file took too long to decode: skip the song rather than start it late
         var src = ac.createBufferSource(); src.buffer = b;
         var g = ac.createGain(), t0 = ac.currentTime, d = Math.min(dur, Math.max(1, b.duration - start));
         g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + 0.4); g.gain.setValueAtTime(1, t0 + Math.max(0.5, d - 1.2)); g.gain.linearRampToValueAtTime(0, t0 + d);
@@ -194,9 +196,9 @@
     }
     return true;
   };
-  var segToken = 0;
+  var segToken = 0, segActive = null, segBack = null;
   Au.stopMusic = function (fade) {
-    segToken++;
+    segToken++; segActive = null;
     curKey = null;
     if (cur && ac) {
       var c = cur; cur = null;
