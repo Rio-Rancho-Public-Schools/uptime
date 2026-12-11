@@ -574,7 +574,7 @@
     // shelf name when standing in the closet
     if (sh.row === 5 && !sh.hop) {
       var sl = S.SHELVES[Math.floor(sh.col / 2)];
-      var lab = sl.item === 'answer' ? (s.boss && s.boss.items ? 'ANSWER SHELF' : 'ANSWER SHELF (BOSS ONLY)') : sl.label + (s.wave >= sl.unlock ? '  ' + sl.price : '  LOCKED');
+      var lab = sl.item === 'answer' ? (s.boss && s.boss.items ? 'ANSWER SHELF' : 'ANSWER SHELF (BOSS ONLY)') : sl.label + (s.wave >= sl.unlock ? '  ' + sl.price + (sl.note ? ' - ' + sl.note : '') : '  LOCKED');
       ctx.font = '22px ' + FD; var lw = ctx.measureText(lab).width + 24, lx = Math.max(4, Math.min(W - lw - 4, x - lw / 2));
       var ly = sh.carry ? 540 : 600;
       box(lx, ly, lw, 32, '#fffaf0', { lw: 1.5 });
@@ -1182,8 +1182,9 @@
         drawItem(sl.item, 62, 62, 2.3);
         box(124, 18, 118, 60, afford ? '#fff3c2' : '#c9c1ad', { lw: 2, seed: i });
         text(String(sl.price), 183, 49, 44, afford ? C.ink : '#6a6458');
-        ctx.font = '17px ' + FD; var nm = sl.label;
-        text(sig.charAt(4) === '1' ? 'PLACED' : nm, 183, 102, Math.min(17, Math.floor(17 * 120 / ctx.measureText(nm).width)), afford ? C.ink : '#6a6458');
+        ctx.font = '17px ' + FD; var nm = sl.label, ny = sl.note ? 92 : 102;
+        text(sig.charAt(4) === '1' ? 'PLACED' : nm, 183, ny, Math.min(17, Math.floor(17 * 120 / ctx.measureText(nm).width)), afford ? C.ink : '#6a6458');
+        if (sl.note) { ctx.font = '16px ' + FD; text(sl.note, 183, 114, Math.min(16, Math.floor(16 * 120 / ctx.measureText(sl.note).width)), afford ? '#2a6fd6' : '#6a6458'); } // what the item does
       }
     } finally { ctx = keep; }
     return sig;
@@ -1218,11 +1219,52 @@
     drawBanner(dt);
     if (burst > 0) { burst -= dt; ctx.globalAlpha = Math.min(1, burst * 2); var bq = pj(S.PADS[1].x, S.PADS[1].y, 1.6); text('[GOAT SCREAM]', bq.x, bq.y, 34, C.ink, 'center', 'd', 6); ctx.globalAlpha = 1; }
     drawOverdrive(s, now);
+    drawUpgradeGuide(s, now);
     drawActPrompt(s, now);
     drawHUD(s, ui, now);
     drawCaption(ui);
     if (ui.tutorialText) drawTutorial(ui.tutorialText, 646); // under the board, clear of the path and the DATA CENTER sign
   };
+  // upgrade-guidance: LV badge on every tower, gold rings + "UPGRADE -> LV n" tags while Shiv carries COFFEE / 10 SHOTS,
+  // and the one-time bouncing arrow over the coffee shelf (sim s.nudge). Pure drawing: every fact comes from the sim.
+  function pj2(x, y, h) { return PJ ? PJ(x, y, h) : { x: x, y: y - h * 40 }; } // the flat renderer has no height
+  function drawUpgradeGuide(s, now) {
+    if (s.mode === 'hall') return;
+    var i, P, t;
+    for (i = 0; i < 9; i++) { // 1. level badge: tag + three pips, on the pedestal front
+      t = s.towers[i]; if (!t) continue; P = S.PADS[i];
+      var q = pj2(P.x, P.y + 24, 0.02), lv = t.level || 1, bx = q.x - 28, by = q.y + 2;
+      box(bx, by, 56, 30, lv === 1 ? '#fffaf0' : lv === 2 ? '#ffe27a' : '#ffb347', { lw: 2, shadow: 3, seed: 300 + i });
+      text('LV ' + lv, q.x, by + 11, 17, C.ink);
+      for (var pp = 0; pp < 3; pp++) circ(q.x - 10 + pp * 10, by + 24, 3, pp < lv ? '#c8860a' : 'rgba(0,0,0,.18)');
+    }
+    var carry = s.shiv.carry ? s.shiv.carry.item : null, pulse = 0.5 + 0.5 * Math.sin(now * 6);
+    if (carry === 'coffee' || carry === 'shots') { // 2. every tower this item can raise
+      var here = s.shiv.row === 0 && !s.shiv.hop ? S.padByCol(s.shiv.col) : -1;
+      for (i = 0; i < 9; i++) {
+        var to = S.upgradeTarget(s, i); if (!to) continue;
+        P = S.PADS[i]; var jx = S.cellX(P.col), c0 = pj2(jx, 334, 0), ca = pj2(jx - 30, 334, 0), cb = pj2(jx + 30, 334, 0);
+        var rx = Math.max(16, Math.abs(cb.x - ca.x) / 2) * (1 + 0.12 * pulse), ry = rx * 0.45;
+        ctx.save(); ctx.translate(c0.x, c0.y); ctx.scale(1, 0.45);
+        ctx.lineWidth = 11; ctx.strokeStyle = 'rgba(0,0,0,.30)'; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.3); ctx.stroke();
+        ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,' + Math.round(190 + 45 * pulse) + ',40,' + (0.65 + 0.35 * pulse) + ')'; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.3); ctx.stroke();
+        ctx.restore(); void ry;
+        if (i === here) continue; // standing on it: the action prompt says it
+        var tg = c0, ty = tg.y + 36 + Math.sin(now * 4 + i) * 3, label = 'UPGRADE -> LV ' + to;
+        ctx.font = '19px ' + FD; var tw = ctx.measureText(label).width + 26;
+        box(tg.x - tw / 2, ty - 15, tw, 30, '#ffe27a', { lw: 2.5, shadow: 4, edge: '#c8860a', seed: 340 + i });
+        text(label, tg.x, ty, 19, C.ink);
+        paper([tg.x - 8, ty - 15, tg.x + 8, ty - 15, tg.x, ty - 25], '#ffe27a', { lw: 1.5, shadow: 0, edge: '#c8860a' });
+      }
+    }
+    if (s.nudge && s.nudge.on) { // 6. bouncing arrow over the coffee shelf
+      var sx = (S.cellX(S.COFFEE_SHELF * 2) + S.cellX(S.COFFEE_SHELF * 2 + 1)) / 2, aq = pj2(sx, S.ROW_Y[5], 1.5), ab = Math.abs(Math.sin(now * 5)) * 16;
+      ctx.font = '22px ' + FD; var nw = ctx.measureText('COFFEE HERE').width + 28;
+      box(aq.x - nw / 2, aq.y - 74 - ab, nw, 32, '#fff3c2', { lw: 2.5, shadow: 5, edge: '#c8860a', seed: 381 });
+      text('COFFEE HERE', aq.x, aq.y - 58 - ab, 22, C.ink);
+      paper([aq.x - 16, aq.y - 38 - ab, aq.x + 16, aq.y - 38 - ab, aq.x, aq.y - 12 - ab], '#e04a2f', { lw: 2.5, shadow: 3 });
+    }
+  }
   // build-2d OVERDRIVE: a heat gauge on each tower being mashed, jams (smoke, or a PAPER JAM bubble with paper bits),
   // and the mash prompt over Shiv when he stands on a jack
   function drawOverdrive(s, now) {
@@ -1411,8 +1453,8 @@
       if (sl.item === 'answer') { var it = b && b.items ? b.items[sl.side] : null; return it ? { t: 'TAKE: ' + S.ANSWER_ITEMS[it].label, k: ACTKEY, ok: true } : null; }
       if (s.wave < sl.unlock) return { t: sl.label, k: 'opens on wave ' + sl.unlock, ok: false };
       if (sl.item === 'tyrus' && hasTyrus(s)) return { t: 'TYRUS IS ALREADY OUT', k: 'one at a time', ok: false };
-      if (s.tickets < sl.price) return { t: sl.label + '  ' + sl.price, k: 'need ' + sl.price + ' tickets', ok: false };
-      return { t: sl.label + '  ' + sl.price, k: ACTKEY + ' to buy', ok: true };
+      if (s.tickets < sl.price) return { t: sl.label + '  ' + sl.price + (sl.note ? ' - ' + sl.note : ''), k: 'need ' + sl.price + ' tickets', ok: false };
+      return { t: sl.label + '  ' + sl.price + (sl.note ? ' - ' + sl.note : ''), k: ACTKEY + ' to buy', ok: true };
     }
     if (r === 0 && sh.carry) {
       var item = sh.carry.item;
@@ -1427,7 +1469,7 @@
       }
       if (item === 'coffee' || item === 'shots') {
         var need = item === 'coffee' ? 1 : 2;
-        return t && t.level === need ? { t: 'UPGRADE ' + S.TOWERS[t.kind].name, k: ACTKEY, ok: true } : { t: !t ? 'EMPTY PAD' : 'NEEDS A LEVEL ' + need + ' TOWER', k: 'try another jack', ok: false };
+        return t && t.level === need ? { t: S.TOWERS[t.kind].name + '  LV ' + t.level, k: ACTKEY + ': upgrade to LV ' + (t.level + 1), ok: true } : { t: !t ? 'EMPTY PAD' : t.level >= 3 ? 'MAX LEVEL' : 'NEEDS A LEVEL ' + need + ' TOWER', k: 'try another jack', ok: false };
       }
       if (item === 'sticky' && pi === S.NANDO_PAD) return { t: 'FEED IT TO GOATNANDO', k: ACTKEY, ok: true };
     }
@@ -1454,11 +1496,11 @@
       ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, 0, 38, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
-    ctx.font = '26px ' + FD; var w = Math.max(ctx.measureText(A2.t).width, 120) + 36, py = hq.y - 34 + Math.sin(now * 4) * 2;
+    ctx.font = '26px ' + FD; var w = Math.max(ctx.measureText(A2.t).width, 120) + 36, kw0 = 0; if (A2.ok) { ctx.font = '700 15px ' + FB; kw0 = ctx.measureText(A2.k.toUpperCase()).width + 36; ctx.font = '26px ' + FD; } w = Math.max(w, kw0); var py = hq.y - 34 + Math.sin(now * 4) * 2;
     hq = { x: Math.max(w / 2 + 8, Math.min(1272 - w / 2, hq.x)), y: hq.y }; // keep the whole prompt on screen
     box(hq.x - w / 2, py - 30, w, 62, A2.ok ? '#fffaf0' : '#d8d0bc', { lw: 3, shadow: 6, edge: A2.ok ? '#2a6fd6' : '#6a6458', seed: 91 });
     text(A2.t, hq.x, py - 9, 26, A2.ok ? C.ink : '#4a453c');
-    if (A2.ok) { box(hq.x - 70, py + 8, 140, 22, '#2a6fd6', { lw: 1.5, shadow: 0, seed: 92 }); text(A2.k.toUpperCase(), hq.x, py + 19, 15, '#ffffff', 'center', 'b'); }
+    if (A2.ok) { ctx.font = '700 15px ' + FB; var bw3 = Math.max(140, ctx.measureText(A2.k.toUpperCase()).width + 24); box(hq.x - bw3 / 2, py + 8, bw3, 22, '#2a6fd6', { lw: 1.5, shadow: 0, seed: 92 }); text(A2.k.toUpperCase(), hq.x, py + 19, 15, '#ffffff', 'center', 'b'); }
     else text(A2.k, hq.x, py + 19, 15, '#4a453c', 'center', 'b');
   }
   // the tutorial card: one line per '\n', the first (how to hop) smaller, the second (what to do now) bigger

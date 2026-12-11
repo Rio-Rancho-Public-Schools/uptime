@@ -77,7 +77,8 @@
   UI.resetCaptions = function () { capQ = null; capT = 0; UI.caption = null; barkFree = 0; };
 
   UI.tutorial = function (s) {
-    if (!s.tutorial) { UI.tutorialText = null; return; }
+    // upgrade-guidance: the one-time tip after wave 1 (sim s.nudge) rides the same tutorial line
+    if (!s.tutorial) { UI.tutorialText = s.nudge && s.nudge.on ? 'Tip: grab COFFEE from the closet and plug it into a tower to upgrade it' : null; return; }
     var sh = s.shiv;
     // one line on how to hop, one on what to do now (build-2c: the owner could not find out how to hop or buy)
     var hopLine = 'HOP: one press of an arrow key (or WASD) = one hop. Or click a square.';
@@ -129,7 +130,7 @@
       '<div><h3>Your job</h3><p>Copy-Krises (red rings) march along the arrows to the <b>DATA CENTER</b>. If they reach it, Uptime drops. At 0%, the network is down. GoatNando, your towers and Tyrus (blue rings) stop them.</p>' +
       '<p><b>Hop:</b> one press of an arrow key (or WASD) = one hop. Click or tap a square to walk there.</p>' +
       '<p><b>Buy:</b> stand on a shelf in the Supply Closet and press <b>E</b> (or click Shiv). Waiting also works: the ring fills, he buys.</p>' +
-      '<p>Then <b>cross</b> the hallway carrying it. <b>Plug it in</b> at a jack in the Patch Aisle, under a pad. Coffee upgrades a tower. A dark tower with a bouncing jack was unplugged: hop to its jack.</p>' +
+      '<p>Then <b>cross</b> the hallway carrying it. <b>Plug it in</b> at a jack in the Patch Aisle, under a pad. <b>Upgrade</b> a tower: carry <b>COFFEE</b> (40) to a level 1 tower\'s jack for level 2, then <b>10 SHOTS</b> (80, from wave 4) for level 3, and press <b>E</b>. A dark tower with a bouncing jack was unplugged: hop to its jack.</p>' +
       '<p>Hop straight up or down onto a shelf or jack to use it at once. Hop down onto the same shelf to put an item back for a refund. In the hallway, the coloured strip under a cart, buffer or walker is exactly what hits you.</p></div>' +
       '<div><h3>Controls</h3><p><b>Keys:</b> arrows or WASD hop. <b>E</b> = buy / plug in. <b>Space</b> = OVERDRIVE (on a jack). <b>Q</b> = THE SCREAM. Enter = next wave early. P = pause. M = mute. In HALL PASS, Space also fixes.</p>' +
       '<p><b>OVERDRIVE:</b> stand on a tower\'s jack (the Patch Aisle, top row) and mash <b>Space</b> (or tap Shiv again and again): the tower fires up to 3x faster while its heat gauge is up. Too hot and it <b>jams</b> for 4 s (Tyrus\'s bench cools it faster, an aisle coffee at once). A <b>PAPER JAM!</b> stops a tower until you mash 8 times on its jack. Grab aisle pickups: coffee = next buy free, ticket stack = +20 tickets, goat treat = GoatNando fires twice as fast for 8 s.</p>' +

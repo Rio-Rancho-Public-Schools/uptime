@@ -96,6 +96,13 @@
       }
       G.s.events.length = 0;
     }
+    // debug (upgrade-guidance): ?tw=pad:kind:level,... builds towers; ?carry=coffee|shots hands Shiv the item;
+    // ?onjack=N stands him on pad N's jack (row 0, prompt up, dwell off so it holds); ?nudge=1 fires the wave-1 tip
+    if (params.get('tw')) params.get('tw').split(',').forEach(function (z) { var q = z.split(':'); if (S.debugBuild && S.TOWERS[q[1]]) { S.debugBuild(G.s, +q[0], q[1]); G.s.towers[+q[0]].level = +q[2] || 1; } });
+    if (params.get('carry')) G.s.shiv.carry = { item: params.get('carry'), paid: S.ITEM_PRICE[params.get('carry')] || 0, shelf: S.COFFEE_SHELF };
+    if (params.get('onjack') != null) { var oj = S.PADS[+params.get('onjack')]; if (oj) { G.bot = null; G.s.shiv.col = oj.col; G.s.shiv.row = 0; G.s.shiv.acted = true; G.s.shiv.dwell = 0; } }
+    if (params.get('press') === '1') setTimeout(function () { G.act(); }, 600); // ?press=1: one E press shortly after the start (shows the bonk text)
+    if (params.get('nudge') === '1') { G.s.nudge.fired = true; G.s.nudge.on = true; G.s.nudge.t = 20; }
     // debug: ?shivcol=N stands Shiv on closet column N (screenshots of the buy prompt)
     if (params.get('shivcol') != null) { G.s.shiv.col = Math.max(0, Math.min(19, +params.get('shivcol'))); G.s.shiv.acted = true; G.s.shiv.dwell = 0; }
     // debug: ?clear=1 finishes the current HALL PASS level at once (the tip card); ?lives=N sets the lives
@@ -179,7 +186,7 @@
         case 'hop': sfx(e.carry ? 'hop_land_carry' : 'hop', { vol: 0.7 }); break;
         case 'buy': sfx('buy'); break;
         case 'refund': sfx('refund'); break;
-        case 'bonk': case 'cant': case 'locked': sfx('bonk'); break;
+        case 'bonk': case 'cant': case 'locked': sfx('bonk'); if (e.msg) UI.showCaption(e.msg, 2.5, 2); break; // upgrade-guidance: say why in words
         case 'build': sfx('plug_in'); sfx('tower_popup'); break;
         case 'upgrade': sfx('plug_in'); sfx('tower_popup', { rate: 1.2 }); break;
         case 'plugin': sfx('plug_in', { vol: 0.8 }); break;

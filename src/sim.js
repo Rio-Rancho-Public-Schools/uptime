@@ -56,9 +56,11 @@
     { item: 'answer', side: 1, price: 0, unlock: 99, label: 'ANSWER SHELF' },
     { item: 'holdline', price: 65, unlock: 4, label: 'HOLD LINE' },
     { item: 'tyrus', price: 70, unlock: 3, label: "TYRUS'S TOOLBOX" },
-    { item: 'coffee', price: 40, unlock: 1, label: 'COFFEE' },
-    { item: 'shots', price: 80, unlock: 4, label: '10 SHOTS' }
+    { item: 'coffee', price: 40, unlock: 1, label: 'COFFEE', note: 'TOWER TO LV 2' },
+    { item: 'shots', price: 80, unlock: 4, label: '10 SHOTS', note: 'TOWER TO LV 3' }
   ];
+  var NUDGE_OFF = false, NUDGE_SECS = 20; // tools/sim.js guard flips NUDGE_OFF
+  var COFFEE_SHELF = 8;
   var ITEM_PRICE = { goat: 40, beacon: 60, shredder: 75, lock: 90, holdline: 65, tyrus: 70, coffee: 40, shots: 80 };
 
   var ENEMIES = {
@@ -425,6 +427,7 @@
       t: 0, tick: 0, lastWave: opts.mode === 'shift' ? 10 : 5,
       wave: 1, phase: 'prewave', calmT: opts.calm != null ? opts.calm : 10, waveT: 0, waveLeaks: 0,
       tickets: 100, uptime: 100, score: 0, scream: 0, screamCd: 0, screamBoostT: 0, freezeT: 0, stickyBoostT: 0,
+      nudge: { fired: false, on: false, t: 0 }, // upgrade-guidance: the one-time "grab COFFEE" tip (wave 1 end, once per run)
       freeBuy: false, treatT: 0, paperClock: OD.PAPER_FIRST, odClock: OD.PICK_FIRST, // build-2d OVERDRIVE
       enemies: [], projectiles: [], hazards: [], drifts: [], drops: [], pickups: [], spawnQueue: [],
       towers: [null, null, null, null, null, null, null, null, null],
@@ -1182,6 +1185,7 @@
     if (s.freeBuy) { price = 0; s.freeBuy = false; ev(s, 'freeBuy', { x: cellX(sh.col), y: ROW_Y[5] }); }
     s.tickets -= price;
     sh.carry = { item: shelf.item, paid: price, shelf: si };
+    if (shelf.item === 'coffee') s.nudge.on = false;
     ev(s, 'buy', { item: shelf.item, x: cellX(sh.col), y: ROW_Y[5], price: price });
     if (s.tutorial && s.tutStep === 0) s.tutStep = 1;
     ev(s, 'bark', { key: 'shiv_buy', low: true });
@@ -1192,9 +1196,23 @@
     return false;
   }
 
-  function bonk(s, why) {
+  function bonk(s, why, msg) {
     s.shiv.bonkT = 0.45;
-    ev(s, 'bonk', { why: why || '', x: cellX(s.shiv.col), y: ROW_Y[s.shiv.row] });
+    ev(s, 'bonk', { why: why || '', msg: msg || '', x: cellX(s.shiv.col), y: ROW_Y[s.shiv.row] });
+  }
+  // upgrade-guidance: what an upgrade item needs, in words (the bonk text)
+  function upgradeBonkMsg(item, t) {
+    var nm = item === 'coffee' ? 'Coffee' : '10 SHOTS';
+    if (!t) return nm + ' needs a tower first';
+    if (t.level >= 3) return 'Max level';
+    if (item === 'coffee') return t.level === 2 ? 'Already LV 2: needs 10 SHOTS' : 'Already LV ' + t.level;
+    return 'Needs LV 2 first: use COFFEE';
+  }
+  // the pad-side facts the prompt, rings and tags all read: which level this carried item would raise a tower to (0 = nothing)
+  function upgradeTarget(s, pi) {
+    var c = s.shiv.carry, t = s.towers[pi];
+    if (!c || (c.item !== 'coffee' && c.item !== 'shots') || !t) return 0;
+    return t.level === (c.item === 'coffee' ? 1 : 2) ? t.level + 1 : 0;
   }
 
   function delivered(s, real) {
@@ -1229,13 +1247,13 @@
     if (item === 'coffee' || item === 'shots') {
       var need = item === 'coffee' ? 1 : 2;
       if (t && t.level === need) {
-        t.level++; t.spent += c.paid; t.popT = 0.5;
+        t.level++; t.spent += c.paid; t.popT = 0.5; s.nudge.on = false;
         sh.carry = null; delivered(s); s.stats.coffees++;
         ev(s, 'upgrade', { pad: pi, level: t.level, x: P.x, y: P.y, kind: t.kind });
         ev(s, 'bark', { key: 'shiv_coffee' });
         return;
       }
-      return bonk(s, !t ? 'empty' : 'level');
+      return bonk(s, !t ? 'empty' : 'level', upgradeBonkMsg(item, t));
     }
     if (item === 'usb') {
       if (!t) return bonk(s, 'usb');
@@ -1391,6 +1409,17 @@
     } else if (s.phase === 'boss') updateBoss(s, dt);
   }
 
+  // upgrade-guidance: once per run, after wave 1, if Shiv can afford COFFEE, a level-1 tower exists and nothing was upgraded yet
+  function maybeNudge(s) {
+    var n = s.nudge;
+    if (n.fired || s.mode === 'hall' || s.stats.coffees > 0 || s.tickets < ITEM_PRICE.coffee || (s.shiv.carry && s.shiv.carry.item === 'coffee')) return;
+    var has = false;
+    for (var i = 0; i < 9; i++) if (s.towers[i] && s.towers[i].level === 1) has = true;
+    if (!has) return;
+    n.fired = true; n.on = true; n.t = NUDGE_SECS;
+    ev(s, 'nudge', { shelf: COFFEE_SHELF });
+  }
+
   function waveCleared(s) {
     var w = s.wave, bonus = WAVES[w].bonus;
     s.tickets += bonus;
@@ -1398,6 +1427,7 @@
     s.stats.waveLog.push({ wave: w, leaks: s.waveLeaks, time: s.waveT, tickets: s.tickets, uptime: s.uptime, hits: s.stats.hits });
     ev(s, 'waveClear', { wave: w, bonus: bonus, leaks: s.waveLeaks });
     if (w >= s.lastWave) { finish(s, 'win'); return; }
+    if (w === 1 && !NUDGE_OFF) maybeNudge(s);
     s.wave++; s.phase = 'prewave'; s.calmT = 6;
     for (var i = 0; i < SHELVES.length; i++) if (SHELVES[i].unlock === s.wave) ev(s, 'unlock', { shelf: i, label: SHELVES[i].label });
   }
@@ -1688,6 +1718,7 @@
     if (s.screamBoostT > 0) s.screamBoostT -= dt;
     if (s.stickyBoostT > 0) s.stickyBoostT -= dt;
     if (s.treatT > 0) s.treatT -= dt;
+    if (s.nudge.on) { s.nudge.t -= dt; if (s.nudge.t <= 0) s.nudge.on = false; }
     if (s.mode === 'hall') {
       updateLanes(s, dt, false); updateShiv(s, dt);
       if (s.hall.phase !== 'clear') checkCollisions(s);
@@ -1716,7 +1747,7 @@
     DT: DT, W: W, H: H, CELL: CELL, COLS: COLS, ROW_Y: ROW_Y, ROW_LANE: ROW_LANE, LANE_ROW: LANE_ROW, PATH: PATH, CORE: CORE,
     PADS: PADS, NANDO_PAD: NANDO_PAD, ADAN_COL: ADAN_COL, DESK: DESK, TOWERS: TOWERS, SHELVES: SHELVES, ENEMIES: ENEMIES,
     WAVES: WAVES, LANES: LANES, BOSS1: BOSS1, BOSS2: BOSS2, ANSWER_ITEMS: ANSWER_ITEMS, ITEM_PRICE: ITEM_PRICE, PATH_LEN: PATH_LEN, INSIDE_D: INSIDE_D,
-    create: create, step: step, overdrive: overdrive, onJack: onJack, OD: OD, setOverdriveOff: function (v) { OD_OFF = !!v; }, queueHop: queueHop, setRoute: setRoute, scream: scream, canScream: canScream,
+    create: create, step: step, overdrive: overdrive, onJack: onJack, upgradeTarget: upgradeTarget, COFFEE_SHELF: COFFEE_SHELF, setNudgeOff: function (v) { NUDGE_OFF = !!v; }, OD: OD, setOverdriveOff: function (v) { OD_OFF = !!v; }, queueHop: queueHop, setRoute: setRoute, scream: scream, canScream: canScream,
     callNext: callNext, actNow: actNow, checkCollisions: checkCollisions, exposedRows: exposedRows, hazHalf: hazHalf,
     SHIV_HALF: SHIV_HALF, HAZ_INSET: HAZ_INSET, HOP_TIME: HOP_TIME, HOP_GRACE: HOP_GRACE, HOP_OUT: HOP_OUT, DWELL: DWELL, posAt: posAt, rowSafe: rowSafe, shivX: shivX, shivRowNow: shivRowNow, cellX: cellX,
     padByCol: padByCol, spawnEnemy: spawnEnemy, debugBuild: function (st, pad, kind) { st.towers[pad] = newTower(st, kind, 0); }, hallMult: hallMult, streakMult: streakMult, startAt: startAt, finish: finish, rankFor: rankFor,
