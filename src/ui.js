@@ -141,6 +141,7 @@
     sec.appendChild(btn('COFFEE BREAK <small>tower defense, 4 min' + (best.coffee ? ' &middot; best ' + best.coffee.toLocaleString() : '') + '</small>', function () { U.Game.start('coffee'); }, 'sec'));
     sec.appendChild(btn('FULL SHIFT <small>tower defense, 10 min' + (best.shift ? ' &middot; best ' + best.shift.toLocaleString() : '') + '</small>', function () { U.Game.start('shift'); }, 'sec'));
     col.appendChild(sec);
+    col.appendChild(btn('TOP 10 <small>the staff leaderboard</small>', function () { UI.leaderboard(UI.title, 'hall'); }));
     col.appendChild(btn('HOW TO PLAY', function () { UI.howto(UI.title); }));
     col.appendChild(btn('SETTINGS', function () { UI.settingsPanel(UI.title); }));
     p.appendChild(col);
@@ -304,6 +305,7 @@
       if (f < 1 && root.contains(num)) requestAnimationFrame(tick);
       else { stamp.classList.add('down'); U.Game.sfx('stamp_closed'); }
     })();
+    endBoard(runInfo(s, s.mode, s.wave, s.wave));
     focusFirst();
   };
   function hallResults(s) {
@@ -337,8 +339,173 @@
       if (f < 1 && root.contains(num)) requestAnimationFrame(tick);
       else { stamp.classList.add('down'); U.Game.sfx('stamp_closed'); }
     })();
+    endBoard(runInfo(s, 'hall', H.level, H.cleared | 0));
     focusFirst();
   }
+  // ---------------------------------------------------------------- shared TOP 10 (Google Apps Script web app, or this device)
+  // The board lives in a Google Sheet behind an Apps Script web app whose "/exec" address is in src/config.js. Every rule that
+  // matters is enforced there; this code only asks and shows. While the address is empty, or whenever the web app cannot be reached
+  // within 5 s, a TOP 10 kept in localStorage on THIS DEVICE is used instead and labelled that way.
+  var LB_NAMES = { hall: 'HALL PASS', coffee: 'COFFEE BREAK', shift: 'FULL SHIFT' }, LB_TIMEOUT = 5000;
+  var LB = UI.LB = {};
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  LB.url = function () {
+    var q = new URLSearchParams(location.search).get('lb'); // debug: ?lb=http://localhost:PORT (the mock) or a deployed /exec address
+    if (q && (/^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}\/?$/.test(q) || /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(q))) return q.replace(/\/$/, '');
+    var c = (U.Config && U.Config.LEADERBOARD_URL) || '';
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(c) ? c : '';
+  };
+  LB.cid = function () {
+    var c = lsGet('uptime.cid', '');
+    if (typeof c === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(c)) return c;
+    var a = new Uint8Array(18), s = '';
+    try { window.crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); }
+    for (var j = 0; j < a.length; j++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(a[j] % 36);
+    lsSet('uptime.cid', s); return s;
+  };
+  function localKey(mode) { return 'uptime.lb.local.' + mode; }
+  function localTop(mode) { var t = lsGet(localKey(mode), []); return Array.isArray(t) ? t.slice(0, 10).map(function (e, i) { return { rank: i + 1, name: String(e.name), score: +e.score, level: +e.level, date: String(e.date || '') }; }) : []; }
+  function localAdd(mode, e) {
+    var t = localTop(mode); t.push({ name: e.name, score: e.score, level: e.level, date: new Date().toISOString().slice(0, 10), n: t.length });
+    var order = t.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return (b.x.score - a.x.score) || (a.i - b.i); }); // a tie keeps the earlier entry first
+    var top = order.slice(0, 10).map(function (o) { return o.x; });
+    lsSet(localKey(mode), top);
+    var idx = -1; for (var k = 0; k < top.length; k++) if (top[k] === t[t.length - 1]) idx = k;
+    return { rank: idx >= 0 ? idx + 1 : null, top: localTop(mode) };
+  }
+  function fetchJson(url, init, ms) {
+    var ctl = window.AbortController ? new AbortController() : null, done = false;
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { if (!done) { done = true; if (ctl) ctl.abort(); reject(new Error('timeout')); } }, ms);
+      init = init || {}; if (ctl) init.signal = ctl.signal; init.cache = 'no-store'; init.credentials = 'omit'; init.referrerPolicy = 'no-referrer';
+      fetch(url, init).then(function (r) { return r.json(); }).then(function (j) { if (!done) { done = true; clearTimeout(timer); resolve(j); } },
+        function (e) { if (!done) { done = true; clearTimeout(timer); reject(e); } });
+    });
+  }
+  // cb({source:'remote'|'local', offline:bool, top:[...]})
+  LB.top = function (mode, cb) {
+    var base = LB.url();
+    if (!base) return cb({ source: 'local', offline: false, top: localTop(mode) });
+    fetchJson(base + '?action=top&mode=' + encodeURIComponent(mode), {}, LB_TIMEOUT).then(function (j) {
+      if (!j || !j.ok || !Array.isArray(j.top)) throw new Error('bad answer');
+      cb({ source: 'remote', offline: false, top: j.top });
+    }).catch(function () { cb({ source: 'local', offline: true, top: localTop(mode) }); });
+  };
+  // cb({ok, rank, top, source, offline, error, message})
+  LB.submit = function (source, entry, cb) {
+    if (source !== 'remote') { var r = localAdd(entry.mode, entry); return cb({ ok: true, rank: r.rank, top: r.top, source: 'local', offline: LB.url() !== '' }); }
+    var base = LB.url(), body = JSON.stringify({ mode: entry.mode, name: entry.name, score: entry.score, level: entry.level, wave: entry.wave, runMs: entry.runMs, cid: LB.cid() });
+    fetchJson(base, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body }, LB_TIMEOUT).then(function (j) {
+      if (j && j.ok) return cb({ ok: true, rank: j.rank == null ? null : j.rank, top: j.top || [], source: 'remote' });
+      cb({ ok: false, error: (j && j.error) || 'server', message: (j && j.message) || 'The leaderboard said no.' });
+    }).catch(function () {
+      // the answer never arrived: maybe the score landed anyway. Look at the board once; if our name and score are there, count it.
+      fetchJson(base + '?action=top&mode=' + encodeURIComponent(entry.mode) + '&_=' + Date.now(), {}, LB_TIMEOUT).then(function (j) {
+        var hit = -1; (j.top || []).forEach(function (e, i) { if (hit < 0 && e.name === entry.name && e.score === entry.score) hit = i; });
+        if (hit >= 0) return cb({ ok: true, rank: hit + 1, top: j.top, source: 'remote' });
+        throw new Error('not there');
+      }).catch(function () { var r2 = localAdd(entry.mode, entry); cb({ ok: true, rank: r2.rank, top: r2.top, source: 'local', offline: true }); });
+    });
+  };
+  function qualifies(top, score) { return score > 0 && (top.length < 10 || score > top[top.length - 1].score); }
+  function wouldBe(top, score) { var n = 1; for (var i = 0; i < top.length; i++) if (top[i].score >= score) n++; return n; }
+  function lvlText(mode, e) { return (mode === 'hall' ? 'L' : 'W') + e.level; }
+  function tableHtml(mode, top, hi) {
+    var h = '<table class="lbt"><thead><tr><th class="r">#</th><th>NAME</th><th class="n">SCORE</th><th class="n">' + (mode === 'hall' ? 'LEVEL' : 'WAVE') + '</th></tr></thead><tbody>';
+    for (var i = 0; i < 10; i++) {
+      var e = top[i];
+      if (e) h += '<tr' + (hi === i + 1 ? ' class="me"' : '') + '><td class="r">' + (i + 1) + '</td><td class="nm">' + esc(e.name) + '</td><td class="n">' + (+e.score).toLocaleString() + '</td><td class="n">' + lvlText(mode, e) + '</td></tr>';
+      else h += '<tr class="empty"><td class="r">' + (i + 1) + '</td><td class="nm">-</td><td class="n"></td><td class="n"></td></tr>';
+    }
+    return h + '</tbody></table>';
+  }
+  var NAME_OK = /^[A-Za-z0-9][A-Za-z0-9 .'-]{0,15}$/;
+  // The board for the end of a run: info = {mode, score, level, wave, runMs, ranked:bool, why:string}
+  function endBoard(info) {
+    var box = el('div', 'panel lb'); root.appendChild(box);
+    var mode = info.mode, state = { done: false };
+    box.innerHTML = '<h2>TOP 10</h2><div class="src">' + LB_NAMES[mode] + '</div><div class="stat" role="status" aria-live="polite">Loading the leaderboard...</div>';
+    LB.top(mode, function (r) {
+      if (!root.contains(box)) return;
+      draw(r);
+    });
+    function srcLabel(r) { return r.source === 'remote' ? 'Everyone at RRPS' : 'This device'; }
+    function head(r, hi, statusText, statusCls) {
+      box.innerHTML = '<h2>TOP 10</h2><div class="src">' + LB_NAMES[mode] + ' &middot; ' + srcLabel(r) + '</div>' + tableHtml(mode, r.top, hi) +
+        '<div class="stat ' + (statusCls || '') + '" role="status" aria-live="polite">' + (statusText || '') + '</div><div class="lbform"></div>';
+      return box.querySelector('.lbform');
+    }
+    function draw(r) {
+      var needs = info.ranked && qualifies(r.top, info.score);
+      var status = r.offline ? 'Leaderboard offline: showing this device' : '';
+      if (!info.ranked) status = info.why || '';
+      else if (!needs) status = (status ? status + '. ' : '') + (info.score > 0 ? (r.top.length < 10 ? '' : (r.top[9].score - info.score + 1).toLocaleString() + ' points to reach #10') : 'Score some points to join the board');
+      var form = head(r, 0, esc(status), r.offline ? 'warn' : '');
+      if (!needs) return;
+      var place = wouldBe(r.top, info.score);
+      form.innerHTML = '<div class="lbq">' + (place <= 3 ? 'WOW. That is #' + place + '!' : 'You made the TOP 10 (#' + place + ')!') + ' Type your name:</div>' +
+        '<div class="namebox"><input type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your name for the leaderboard" placeholder="Your name"></div>' +
+        '<div class="lbbtns"></div><div class="lbmsg" role="alert"></div><div class="lbhint">Up to 16 letters or numbers. Esc skips.</div>';
+      var inp = form.querySelector('input'), msg = form.querySelector('.lbmsg'), btns = form.querySelector('.lbbtns'), busy = false;
+      inp.value = String(lsGet('uptime.lbName', '') || '').slice(0, 16);
+      var go = btn('SUBMIT', submit, 'big'), skip = btn('SKIP', skipIt);
+      btns.appendChild(go); btns.appendChild(skip);
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        else if (e.key === 'Escape') { e.preventDefault(); skipIt(); }
+        e.stopPropagation(); // never the game's keys while typing
+      });
+      setTimeout(function () { if (root.contains(inp)) { inp.focus(); inp.select(); } }, 90);
+      var auto = new URLSearchParams(location.search); if (auto.get('lb') && auto.get('endname')) setTimeout(function () { if (root.contains(inp)) { inp.value = auto.get('endname').slice(0, 16); submit(); } }, 400); // test aid: ?lb=...&endname=NAME types and submits for a headless shot
+      function skipIt() { if (busy) return; state.done = true; head(r, 0, esc(status || 'Skipped.')); setTimeout(function () { var b = panel && panel.querySelector('button:not([disabled])'); if (b) b.focus(); }, 30); }
+      function submit() {
+        if (busy) return;
+        var nm = inp.value.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+        if (!nm) { msg.textContent = 'Type a name first (or press Skip).'; inp.focus(); return; }
+        if (!NAME_OK.test(nm)) { msg.textContent = "Use letters, numbers, spaces and . - ' only (16 max)."; inp.focus(); return; }
+        busy = true; go.disabled = true; skip.disabled = true; inp.disabled = true; msg.textContent = 'Saving...';
+        LB.submit(r.source, { mode: mode, name: nm, score: info.score, level: info.level, wave: info.wave, runMs: info.runMs }, function (a) {
+          if (!root.contains(box)) return;
+          if (!a.ok) {
+            busy = false; go.disabled = false; skip.disabled = false; inp.disabled = false;
+            if (a.error === 'rate_limited') msg.textContent = a.message || 'Slow down a moment, then press Submit again.';
+            else if (a.error === 'bad_name' || a.error === 'bad_word') { msg.textContent = a.message || 'Please pick a different name.'; inp.focus(); inp.select(); }
+            else { msg.textContent = (a.message || 'That did not work.') + ' Your score was not saved.'; go.disabled = true; inp.disabled = true; }
+            return;
+          }
+          lsSet('uptime.lbName', nm); state.done = true;
+          var label = a.source === 'remote' ? 'Everyone at RRPS' : 'This device';
+          box.innerHTML = '<h2>TOP 10</h2><div class="src">' + LB_NAMES[mode] + ' &middot; ' + label + '</div>' + tableHtml(mode, a.top, a.rank || 0) +
+            '<div class="stat ' + (a.rank ? 'youare' : '') + '" role="status" aria-live="polite">' + (a.rank ? "You're #" + a.rank + '!' : 'Saved, but not in the TOP 10 this time.') + (a.offline ? '<small>Leaderboard offline: saved on this device</small>' : '') + '</div>';
+          U.Game.sfx('stamp_closed');
+          setTimeout(function () { var b = panel && panel.querySelector('button:not([disabled])'); if (b) b.focus(); }, 30);
+        });
+      }
+    }
+  }
+  // End-of-run info shared by the three results screens. ranked=false (with a reason) for relaxed mode and debug-forced runs.
+  function runInfo(s, mode, level, wave) {
+    var G = U.Game, ranked = !s.relaxed && !(G.unranked), why = s.relaxed ? 'Relaxed runs are not ranked. This is the board to beat.' : (G.unranked ? 'Debug run: not ranked.' : '');
+    return { mode: mode, score: s.score, level: level, wave: wave, runMs: Math.round((s.t || 0) * 1000), ranked: ranked, why: why };
+  }
+  // The TOP 10 button on the title screen: one board per mode, tabs to switch.
+  UI.leaderboard = function (back, mode) {
+    mode = mode || 'hall';
+    var p = open('lbfull'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'TOP 10');
+    p.appendChild(el('h2', '', 'TOP 10'));
+    var tabs = el('div', 'lbtabs'), body = el('div', 'lbbody');
+    ['hall', 'coffee', 'shift'].forEach(function (m) { var b = btn(LB_NAMES[m], function () { UI.leaderboard(back, m); }, m === mode ? 'big' : ''); b.setAttribute('aria-pressed', m === mode ? 'true' : 'false'); tabs.appendChild(b); });
+    p.appendChild(tabs); p.appendChild(body);
+    body.innerHTML = '<div class="stat" role="status" aria-live="polite">Loading the leaderboard...</div>';
+    LB.top(mode, function (r) {
+      if (!root.contains(body)) return;
+      body.innerHTML = '<div class="src">' + (r.source === 'remote' ? 'Everyone at RRPS' : 'This device') + '</div>' + tableHtml(mode, r.top, 0) +
+        '<div class="stat ' + (r.offline ? 'warn' : '') + '" role="status" aria-live="polite">' + (r.offline ? 'Leaderboard offline: showing this device' : (r.source === 'local' ? 'Scores on this device. The shared board is not switched on yet.' : '')) + '</div>';
+    });
+    p.appendChild(btn('BACK', back || UI.title));
+    var first = tabs.querySelector('button[aria-pressed="true"]'); setTimeout(function () { if (first) first.focus(); }, 30);
+  };
+
   function copyText(t, cb) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { cb(true); }, function () { cb(fallback()); });
     else cb(fallback());

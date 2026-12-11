@@ -8,6 +8,11 @@
   var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
   var params = new URLSearchParams(location.search);
   var OD_DBG = +params.get('od') || 0, JAM_DBG = params.get('jam') != null ? +params.get('jam') : -1, jamDone = false; // build-2d debug
+  // shared TOP 10: runs started with debug/cheat params are not ranked (the server also checks every score); forced end screens (?scene=win etc.)
+  // only rank when ?lb= points at a test board, with ?endscore= ?endlevel= ?endsec= to shape the fake run
+  var CHEAT_PARAMS = ['wave', 'level', 'bot', 't', 'tt', 'freeze', 'lives', 'tw', 'carry', 'od', 'jam', 'clear', 'exit', 'cable', 'mashp', 'boss', 'mb', 'catch', 'zip', 'selftest', 'seed'];
+  G.unranked = CHEAT_PARAMS.some(function (k) { return params.get(k) != null; });
+  G.fakeEnd = false;
   var TT = +params.get('tt') || 0, FREEZE = +params.get('freeze') || 0, SCREAM_AT = +params.get('scream') || 0, screamFired = false;
 
   // ---------------------------------------------------------------- layout
@@ -416,12 +421,16 @@
   // headless checks (tools/shoot*.sh --dump-dom): the page error count, readable without a debugger
   setInterval(function () { document.documentElement.setAttribute('data-errors', String(window.__errors)); }, 250);
   function fakeEnd(result) {
-    G.start('coffee');
-    var s = G.s;
+    var fm = params.get('mode') === 'shift' ? 'shift' : 'coffee';
+    G.start(fm); G.fakeEnd = true; G.unranked = !params.get('lb');
+    var s = G.s, last = fm === 'shift' ? 10 : 5;
     s.stats.closed = 141; s.stats.screams = 3; s.stats.hits = 4; s.score = result === 'win' ? 24310 : 8120;
     s.stats.bossWon = result === 'win' ? 3 : 1; s.stats.bossLost = result === 'win' ? 0 : 2;
-    s.uptime = result === 'win' ? 82 : 0; s.wave = 5;
+    s.uptime = result === 'win' ? 82 : 0; s.wave = Math.max(1, Math.min(last, +params.get('endlevel') || last));
+    s.t = +params.get('endsec') || s.wave * 45; // a plausible play time (the server checks score against it)
+    if (params.get('endscore')) s.score = +params.get('endscore') || 0;
     S.finish(s, result);
+    if (params.get('endscore')) s.score = +params.get('endscore') || 0; // finish() adds the uptime / ticket bonus: the forced score is the final one
     endGame();
   }
   function debugScene() {
@@ -434,6 +443,9 @@
     if (params.get('mode') === 'hall' && sc === 'end') {
       G.start('hall'); var hs = G.s; hs.score = 18450; hs.hall.fixes = 31; hs.hall.bestStreak = 9; hs.hall.dodges = 4; hs.hall.catches = 6; hs.hall.pickups = 7;
       hs.hall.tips = S.HALL_TIPS.slice(0, Math.max(1, hs.hall.level - 1)); hs.stats.hits = 5; hs.stats.hitsBy = { cart: 2, tuba: 1, kids: 2 }; hs.hall.lives = 0;
+      G.fakeEnd = true; G.unranked = !params.get('lb'); // ?endscore= ?endlevel= ?endsec= shape the fake run; it only ranks against a test board (?lb=)
+      hs.hall.level = Math.max(1, +params.get('endlevel') || 6); hs.hall.cleared = hs.hall.level - 1; hs.t = +params.get('endsec') || hs.hall.level * 60;
+      if (params.get('endscore')) hs.score = +params.get('endscore') || 0;
       S.finish(hs, 'lose'); endGame(); return true;
     }
     if (!sc || sc === 'title') return false;
@@ -445,6 +457,7 @@
     else if (sc === 'win' || sc === 'lose' || sc === 'recap') fakeEnd(sc === 'lose' ? 'lose' : 'win');
     else if (sc === 'settings') { G.toTitle(); UI.settingsPanel(UI.title); }
     else if (sc === 'howto') { G.toTitle(); UI.howto(UI.title); }
+    else if (sc === 'top10') { G.toTitle(); UI.leaderboard(UI.title, params.get('board') || 'hall'); }
     else return false;
     return true;
   }

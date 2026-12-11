@@ -13,6 +13,9 @@
     window.addEventListener('keydown', function (e) {
       var G = U.Game;
       if (G.onAnyInput) G.onAnyInput();
+      // typing in a text box (the leaderboard name): the game's keys (arrows, E, Space, M, P, Q, Enter, Esc) must not fire
+      var tg = e.target, tn = tg && tg.tagName;
+      if (tn === 'INPUT' || tn === 'TEXTAREA' || (tg && tg.isContentEditable)) { if (tg.type !== 'range' && tg.type !== 'checkbox') return; }
       if (G.menuOpen()) {
         if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (G.state === 'paused') { G.resume(); e.preventDefault(); } }
         if (e.key === 'm' || e.key === 'M') G.toggleMute();
