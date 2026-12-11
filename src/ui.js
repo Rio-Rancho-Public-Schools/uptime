@@ -11,7 +11,7 @@
   // ---------------------------------------------------------------- settings
   var isDec = new Date().getMonth() === 11;
   var defaults = { music: 0.6, sfx: 0.8, vo: 1.0, muted: false, captionsLarge: false, reduced: false, winter: isDec,
-    holdRepeat: true, relaxed: false, contrast: false, dpad: false, hq: true };
+    holdRepeat: true, relaxed: false, contrast: false, dpad: false, hq: true, hints: true };
   var reducedQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   UI.settings = Object.assign({}, defaults, { reduced: !!(reducedQuery && reducedQuery.matches) }, lsGet('uptime.settings', {}));
   UI.applySettings = function () {
@@ -19,7 +19,7 @@
     U.Audio.vol.music = s.music; U.Audio.vol.sfx = s.sfx; U.Audio.vol.vo = s.vo; U.Audio.muted = s.muted; U.Audio.applyVolumes();
     UI.captionsLarge = s.captionsLarge;
     var ro = U.Render.opts, rebake = ro.contrast !== s.contrast;
-    ro.reduced = s.reduced; ro.winter = s.winter; ro.contrast = s.contrast;
+    ro.reduced = s.reduced; ro.winter = s.winter; ro.contrast = s.contrast; ro.hints = s.hints !== false;
     U.Input.holdRepeat = s.holdRepeat;
     document.body.classList.toggle('dpad-on', !!s.dpad);
     if (rebake && U.Game && U.Game.relayout) U.Game.relayout();
@@ -83,14 +83,15 @@
       if (H.level === 1 && (H.hookUsed || H.hookTipT >= 15.5) && !lsGet('uptime.hookTipDone', false)) lsSet('uptime.hookTipDone', true);
       UI.tutorialText = show ? 'Stuck in traffic? Press E to zip across with your cable hook (1 per wing)' : null; return;
     }
-    // upgrade-guidance: the one-time tip after wave 1 (sim s.nudge) rides the same tutorial line
-    if (!s.tutorial) { UI.tutorialText = s.nudge && s.nudge.on ? 'Tip: grab COFFEE from the closet and plug it into a tower to upgrade it' : null; return; }
-    var sh = s.shiv;
-    // one line on how to hop, one on what to do now (build-2c: the owner could not find out how to hop or buy)
+    // ONE source of truth for "what do I do now": Sim.objective(s) (the next-step panel in render.js draws it, with a pointer).
+    // Hints ON: the first-run tutorial line keeps only the how-to-hop help, the step line is the panel's, and the old
+    // one-time coffee tip text is the panel's too (the same objective). Hints OFF: the old tutorial / tip lines come back
+    // (the step line worded by the same objective, so the two never disagree).
+    var hintsOn = UI.settings.hints !== false, ob = U.Sim && U.Sim.objective ? U.Sim.objective(s, { touch: 'ontouchstart' in window }) : null;
+    if (!s.tutorial) { UI.tutorialText = !hintsOn && s.nudge && s.nudge.on ? 'Tip: grab COFFEE from the closet and plug it into a tower to upgrade it' : null; return; }
     var hopLine = 'HOP: one press of an arrow key (or WASD) = one hop. Or click a square.';
-    if (!sh.carry) UI.tutorialText = hopLine + '\nBUY: hop LEFT to the GOAT CHOW shelf (bottom left), then press E.';
-    else if (sh.row > 0) UI.tutorialText = hopLine + '\nCROSS: hop UP through the gaps. The coloured strip under each cart is what hits you.';
-    else UI.tutorialText = hopLine + '\nPLUG IN: stand on a lit jack under an empty pad, then press E.';
+    if (hintsOn) { UI.tutorialText = hopLine; return; }
+    UI.tutorialText = ob ? hopLine + '\n' + ob.text : hopLine; // first-run tutorial still works with hints off
   };
 
   // ---------------------------------------------------------------- DOM screens
@@ -171,7 +172,7 @@
     check('Winter skin', 'winter'); check('Hold to repeat hops', 'holdRepeat');
     check('Relaxed mode (slower hallway, longer boss timers; next run)', 'relaxed'); check('High contrast', 'contrast');
     check('Show a four-way pad (touch)', 'dpad', function () { if (U.Game.relayout) U.Game.relayout(); });
-    check('High quality 3D (shadows, glow)', 'hq', function () { if (U.R3 && U.R3.ok) U.R3.setQuality(UI.settings.hq); });
+    check('Show hints (guide line, next-step panel, key strip)', 'hints'); check('High quality 3D (shadows, glow)', 'hq', function () { if (U.R3 && U.R3.ok) U.R3.setQuality(UI.settings.hq); });
     p.appendChild(grid);
     p.appendChild(btn('BACK', back || UI.title));
     focusFirst();

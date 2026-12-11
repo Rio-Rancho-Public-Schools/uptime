@@ -104,6 +104,9 @@
     if (params.get('press') === '1') setTimeout(function () { G.act(); }, 600); // ?press=1: one E press shortly after the start (shows the bonk text)
     if (params.get('nudge') === '1') { G.s.nudge.fired = true; G.s.nudge.on = true; G.s.nudge.t = 20; }
     // debug: ?shivcol=N stands Shiv on closet column N (screenshots of the buy prompt)
+    if (params.get('shivrow') != null) { G.s.shiv.row = Math.max(0, Math.min(5, +params.get('shivrow'))); G.s.shiv.acted = true; G.s.shiv.dwell = 0; } // debug: Shiv's row (5 = closet)
+    if (params.get('hints') === '0') { UI.settings.hints = false; R.opts.hints = false; } // debug: hints off for this page only (not stored)
+    if (params.get('hints') === '1') { UI.settings.hints = true; R.opts.hints = true; }
     if (params.get('shivcol') != null) { G.s.shiv.col = Math.max(0, Math.min(19, +params.get('shivcol'))); G.s.shiv.acted = true; G.s.shiv.dwell = 0; }
     // debug: ?clear=1 finishes the current HALL PASS level at once (the tip card); ?lives=N sets the lives
     // side-scroll: ?exit=1 = every ticket in the wing fixed, NEXT WING doors open, Shiv on the far-side row 8 doors short;

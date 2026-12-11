@@ -1018,6 +1018,7 @@
     // HUD and captions never shake
     drawHUD(s, ui, now);
     drawCaption(ui);
+    drawGuideTD(s, now); drawControlsStrip(s);
     if (ui.tutorialText) drawTutorial(ui.tutorialText, 250);
   };
 
@@ -1225,8 +1226,72 @@
     drawActPrompt(s, now);
     drawHUD(s, ui, now);
     drawCaption(ui);
-    if (ui.tutorialText) drawTutorial(ui.tutorialText, 646); // under the board, clear of the path and the DATA CENTER sign
+    drawGuideTD(s, now); drawControlsStrip(s);
+    if (ui.tutorialText) drawTutorial(ui.tutorialText, 628); // under the board, clear of the path and the DATA CENTER sign
   };
+  // ---------------------------------------------------------------- TOWER DEFENSE guide (Coffee Break / Full Shift)
+  // The next-step panel (paper card, top left), the pulsing pointer at its target and the key strip along the bottom.
+  // The words come from Sim.objective (one source of truth, shared with the first-run tutorial line); drawing only.
+  var KEYCHIP = { ARROWS: 'ARROWS', E: 'E', SPACE: 'SPACE', ENTER: 'ENTER' }, KEYCHIP_T = { ARROWS: 'HOP', E: 'TAP', SPACE: 'TAP', ENTER: 'NEXT' };
+  function drawGuideTD(s, now) {
+    if (s.mode === 'hall' || opts.hints === false || s.over || !S.objective) return;
+    var touch = ACTKEY === 'tap Shiv', ob = S.objective(s, { touch: touch }); if (!ob) return;
+    var tg = ob.target, bob = Math.abs(Math.sin(now * 5)) * 14, pulse = 0.5 + 0.5 * Math.sin(now * 6), urgent = ob.id === 'jam' || ob.id === 'jam-here' || ob.id === 'unplug';
+    var sh0 = s.shiv, here = tg && ((tg.type === 'shelf' && sh0.row === 5 && Math.floor(sh0.col / 2) === tg.idx) || ob.id === 'plug-here' || ob.id === 'jam-here'); // standing on it: the action prompt over Shiv says it, so the ring only
+    if (tg && ob.id !== 'upgrade' && ob.id !== 'upgrade-here') { // pointer: a gold ring on the target, a bouncing red arrow and a short tag
+      var q, rx, label, jx;
+      if (tg.type === 'shelf') {
+        var sx = (S.cellX(tg.idx * 2) + S.cellX(tg.idx * 2 + 1)) / 2, c0 = pj2(sx, S.ROW_Y[5], 0), ca = pj2(sx - 64, S.ROW_Y[5], 0), cb = pj2(sx + 64, S.ROW_Y[5], 0);
+        rx = Math.max(24, Math.abs(cb.x - ca.x) / 2) * (1 + 0.1 * pulse); q = pj2(sx, S.ROW_Y[5], 1.5);
+        label = ob.id === 'closet' ? 'GO HERE' : 'BUY HERE';
+        ringAt(c0, rx, pulse); if (here) q = null;
+      } else {
+        jx = S.cellX(S.PADS[tg.pad].col); var j0 = pj2(jx, 334, 0), ja = pj2(jx - 30, 334, 0), jb = pj2(jx + 30, 334, 0);
+        rx = Math.max(16, Math.abs(jb.x - ja.x) / 2) * (1 + 0.12 * pulse); q = pj2(jx, 334, 0);
+        label = ob.id === 'jam' || ob.id === 'jam-here' ? 'PAPER JAM!' : ob.id === 'unplug' ? 'UNPLUGGED' : ob.id === 'sticky' ? 'GOATNANDO' : ob.id === 'plug-here' ? 'PLUG IN HERE' : 'PLUG IN';
+        ringAt(j0, rx, pulse);
+        if (here) q = null; else q = { x: q.x, y: q.y + 40 }; // below the jack: the tower stands above it
+        if (q) {
+          ctx.font = '19px ' + FD; var lw = ctx.measureText(label).width + 24;
+          paper([q.x - 14, q.y + 2 + bob, q.x + 14, q.y + 2 + bob, q.x, q.y - 18 + bob], '#e04a2f', { lw: 2.5, shadow: 3 });
+          box(q.x - lw / 2, q.y + 4 + bob, lw, 30, urgent ? '#ffd6cc' : '#fff3c2', { lw: 2.5, shadow: 5, edge: urgent ? '#d9472b' : '#c8860a', seed: 391 });
+          text(label, q.x, q.y + 19 + bob, 19, urgent ? C.red : C.ink);
+        }
+        q = null;
+      }
+      if (q) { // shelf: tag above, arrow pointing down
+        ctx.font = '22px ' + FD; var nw = ctx.measureText(label).width + 28;
+        box(q.x - nw / 2, q.y - 74 - bob, nw, 32, '#fff3c2', { lw: 2.5, shadow: 5, edge: '#c8860a', seed: 392 });
+        text(label, q.x, q.y - 58 - bob, 22, C.ink);
+        paper([q.x - 16, q.y - 38 - bob, q.x + 16, q.y - 38 - bob, q.x, q.y - 12 - bob], '#e04a2f', { lw: 2.5, shadow: 3 });
+      }
+    }
+    // the card
+    var keyName = (touch ? KEYCHIP_T : KEYCHIP)[ob.key] || 'TIP', lines = wrap(ob.text, 262, 18, 'b'); if (lines.length > 4) lines = lines.slice(0, 4);
+    var h = Math.max(62, 20 + lines.length * 22), x0 = 10, y0 = 76, w = 352, edge = urgent ? (pulse > 0.5 ? '#d9472b' : '#ff9a7a') : '#2a6fd6';
+    box(x0, y0, w, h, '#fffaf0', { lw: 3, shadow: 5, edge: edge, seed: 61 });
+    text('NEXT', x0 + 40, y0 + 12, 11, '#3a4a66', 'center', 'b');
+    box(x0 + 10, y0 + 20, 60, 34, '#2a2622', { lw: 2, shadow: 2, seed: 62 }); text(keyName, x0 + 40, y0 + 37, keyName.length > 4 ? 13 : 18, '#fff', 'center', 'b');
+    for (var i = 0; i < lines.length; i++) text(lines[i], x0 + 82, y0 + 20 + i * 22, 18, C.ink, 'left', 'b');
+  }
+  function ringAt(c0, rx, pulse) {
+    ctx.save(); ctx.translate(c0.x, c0.y); ctx.scale(1, 0.45);
+    ctx.lineWidth = 11; ctx.strokeStyle = 'rgba(0,0,0,.30)'; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.3); ctx.stroke();
+    ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,' + Math.round(190 + 45 * pulse) + ',40,' + (0.65 + 0.35 * pulse) + ')'; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.3); ctx.stroke();
+    ctx.restore();
+  }
+  // the compact always-visible controls strip along the bottom edge (hidden on very small screens)
+  function drawControlsStrip(s) {
+    if (s.mode === 'hall' || opts.hints === false || (typeof window !== 'undefined' && window.innerWidth < 640)) return;
+    var items = ACTKEY === 'tap Shiv' ? [['Tap a square', 'hop'], ['Tap Shiv', 'buy / plug in / overdrive'], ['SCREAM', 'button'], ['II', 'pause']] : [['Arrows', 'hop'], ['E', 'buy / plug in'], ['SPACE', 'overdrive'], ['Q', 'scream'], ['P', 'pause']];
+    var sz = 15, gap = 26, ws = [], tot = 0, i; ctx.font = '700 ' + sz + 'px ' + FB;
+    for (i = 0; i < items.length; i++) { var a = ctx.measureText(items[i][0] + ':').width, b = ctx.measureText(items[i][1]).width; ws.push([a, b]); tot += a + 6 + b + (i ? gap : 0); }
+    var x = 640 - tot / 2, y = 698;
+    box(x - 18, y - 13, tot + 36, 26, '#fffaf0', { lw: 2, shadow: 3, seed: 63 });
+    for (i = 0; i < items.length; i++) {
+      text(items[i][0] + ':', x, y, sz, C.blue, 'left', 'b'); text(items[i][1], x + ws[i][0] + 6, y, sz, C.ink, 'left', 'b'); x += ws[i][0] + 6 + ws[i][1] + gap;
+    }
+  }
   // upgrade-guidance: LV badge on every tower, gold rings + "UPGRADE -> LV n" tags while Shiv carries COFFEE / 10 SHOTS,
   // and the one-time bouncing arrow over the coffee shelf (sim s.nudge). Pure drawing: every fact comes from the sim.
   function pj2(x, y, h) { return PJ ? PJ(x, y, h) : { x: x, y: y - h * 40 }; } // the flat renderer has no height
@@ -1259,7 +1324,8 @@
         paper([tg.x - 8, ty - 15, tg.x + 8, ty - 15, tg.x, ty - 25], '#ffe27a', { lw: 1.5, shadow: 0, edge: '#c8860a' });
       }
     }
-    if (s.nudge && s.nudge.on) { // 6. bouncing arrow over the coffee shelf
+    var ob2 = opts.hints !== false && S.objective ? S.objective(s) : null, nudgeDup = !!(ob2 && ob2.target && ob2.target.type === 'shelf' && ob2.target.idx === S.COFFEE_SHELF); // the guide's pointer says it
+    if (s.nudge && s.nudge.on && !nudgeDup) { // 6. bouncing arrow over the coffee shelf
       var sx = (S.cellX(S.COFFEE_SHELF * 2) + S.cellX(S.COFFEE_SHELF * 2 + 1)) / 2, aq = pj2(sx, S.ROW_Y[5], 1.5), ab = Math.abs(Math.sin(now * 5)) * 16;
       ctx.font = '22px ' + FD; var nw = ctx.measureText('COFFEE HERE').width + 28;
       box(aq.x - nw / 2, aq.y - 74 - ab, nw, 32, '#fff3c2', { lw: 2.5, shadow: 5, edge: '#c8860a', seed: 381 });
@@ -1330,6 +1396,44 @@
     if (q.length <= 24) return q;
     var cut = q.slice(0, 22), sp = cut.lastIndexOf(' '); return (sp > 10 ? cut.slice(0, sp) : cut) + '...';
   }
+  // HALL PASS guide: a dotted line on the floor from Shiv to the ticket door (straight runs along the grid) and the top-centre
+  // objective pill. Pure drawing from sim state. The line shows whenever he is not standing on the door; from level 4 on it is fainter.
+  function drawHallGuide(s, T, on, room, now) {
+    var H = s.hall, sh = s.shiv, S2 = S, touch = ACTKEY === 'tap Shiv';
+    if (!on && !sh.hop && H.fixT <= 0 && !s.over) {
+      var sx = S2.shivX(s), tx = S2.cellX(T.col), pts = [], r0 = sh.row, rt = T.row;
+      if (r0 === 0 || r0 === 5) { pts.push([sx, r0]); pts.push([tx, r0]); if (rt !== r0) pts.push([tx, rt]); }
+      else { pts.push([sx, r0]); pts.push([sx, rt]); pts.push([tx, rt]); }
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = H.level <= 3 ? 0.9 : 0.5;
+      for (var pass = 0; pass < 2; pass++) {
+        ctx.setLineDash(pass ? [1, 16] : [1, 16]); ctx.lineDashOffset = -now * 22; ctx.lineWidth = pass ? 6 : 10;
+        ctx.strokeStyle = pass ? '#fff176' : 'rgba(42,38,34,.55)';
+        ctx.beginPath();
+        for (var pi = 0; pi < pts.length; pi++) { var q = pj(pts[pi][0], S2.ROW_Y[pts[pi][1]] + 12, 0.03); if (pi) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // the objective pill, top centre (above the caption bar)
+    var dx = T.col - sh.col, D = S2.hallDoors(S2.boardCols(s)), n = 0, k;
+    for (k = 0; k < D.length; k++) if (dx > 0 ? (D[k] > sh.col && D[k] <= T.col) : (D[k] < sh.col && D[k] >= T.col)) n++;
+    var head, tail, dir, green = false;
+    if (on) { head = 'STAND STILL TO FIX'; tail = '(tap ' + (touch ? 'FIX' : 'SPACE') + ' to go faster)'; dir = 0; green = true; }
+    else {
+      head = T.boss ? 'GO TO THE PRINTER' : 'GO TO ROOM ' + room;
+      tail = (dx !== 0 ? (n <= 1 ? 'next door ' : n + ' doors ') + (dx > 0 ? 'right' : 'left') + ', ' : '') + (T.row === 0 ? 'far side' : 'near side');
+      dir = dx !== 0 ? (dx > 0 ? 1 : 2) : (T.row === 0 ? 3 : 4); // 1 right, 2 left, 3 up, 4 down
+    }
+    ctx.font = '700 22px ' + FB; var w1 = ctx.measureText(head).width; ctx.font = '700 15px ' + FB; var w2 = ctx.measureText(tail).width;
+    var pw = Math.min(820, 70 + w1 + 22 + w2), px0 = 640 - pw / 2, py0 = 4, bob = on ? 0 : Math.sin(now * 5) * 2;
+    box(px0, py0, pw, 36, green ? '#eaffef' : '#fff3c2', { lw: 3, shadow: 4, edge: green ? '#3c9a5f' : '#b0262a', seed: 29 });
+    if (dir) {
+      var ax = px0 + 28 + (dir === 1 ? bob : dir === 2 ? -bob : 0), ay = py0 + 18 + (dir === 3 ? -bob : dir === 4 ? bob : 0), vx = dir === 1 ? 1 : dir === 2 ? -1 : 0, vy = dir === 3 ? -1 : dir === 4 ? 1 : 0;
+      paper([ax + vx * 14, ay + vy * 14, ax - vx * 8 - vy * 12, ay - vy * 8 + vx * 12, ax - vx * 8 + vy * 12, ay - vy * 8 - vx * 12], '#ff3b30', { lw: 2, shadow: 1, edge: '#7a1a10' });
+    } else circ(px0 + 28, py0 + 18, 9, '#3c9a5f', '#1c5a35');
+    text(head, px0 + 54 + w1 / 2, py0 + 19, 22, green ? C.green : C.red, 'center', 'b');
+    text(tail, px0 + 54 + w1 + 22 + w2 / 2, py0 + 19, 15, C.ink, 'center', 'b');
+  }
   function drawHallOverlay(s, ui, now, dt) {
     var H = s.hall, sh = s.shiv, S2 = S;
     parts.length = 0; rings.length = 0;
@@ -1364,11 +1468,13 @@
       var back = T.row === 0, room = (back ? 100 : 101) + T.col * 2, bt = Math.sin(now * 3) * 2;
       var tq = back ? pj(S2.cellX(T.col), 318, 1.22) : pj(S2.cellX(T.col), 724, 0.42); // above the door (clear of Shiv's head) / on the low near wall
       if (tq.x < 30 || tq.x > 1250) {
-        // off screen: an arrow at the edge with a SHORT version of the problem
-        var ed = tq.x < 30 ? -1 : 1, ax = ed < 0 ? 40 : 1240, ay = Math.max(130, Math.min(590, tq.y)) + bt, sw = 176, short = shortProblem(T.problem);
-        paper([ax + 26 * ed, ay, ax - 2 * ed, ay - 20, ax - 2 * ed, ay + 20], '#ffd23f', { lw: 2.5, shadow: 3 });
-        box(ax - 2 * ed - (ed < 0 ? 0 : sw), ay - 15, sw, 30, '#fff3c2', { lw: 2, shadow: 2, edge: '#b0262a', seed: 33 });
-        text(short, ax - 2 * ed - (ed < 0 ? -sw / 2 : sw / 2), ay, short.length > 20 ? 13 : 15, C.red, 'center', 'b');
+        // off screen: a BIG arrow at the edge, labelled with the room number and a SHORT version of the problem
+        var ed = tq.x < 30 ? -1 : 1, tip = (ed < 0 ? 8 : 1272) + Math.sin(now * 6) * 5 * ed, base = tip - ed * 54, ay = Math.max(150, Math.min(560, tq.y)) + bt, sw = 214, short = shortProblem(T.problem);
+        box(ed < 0 ? base - 2 : base - sw + 2, ay - 26, sw, 52, '#fff3c2', { lw: 3, shadow: 4, edge: '#b0262a', seed: 33 });
+        paper([tip, ay, base, ay - 40, base, ay + 40], '#ff3b30', { lw: 3, shadow: 4, edge: '#7a1a10' });
+        var lx0 = ed < 0 ? base + sw / 2 - 2 : base - sw / 2 + 2;
+        text(T.boss ? 'THE PRINTER' : 'ROOM ' + room, lx0, ay - 10, 21, C.red, 'center', 'b');
+        text(short, lx0, ay + 13, short.length > 22 ? 12 : 14, C.ink, 'center', 'b');
       } else {
         // the ticket's problem on a big sticky-note sign on its door: readable from across the hall
         var sl = wrap(T.problem, 206, 19, 'b'), sf = 19; if (sl.length > 2) { sf = 16; sl = wrap(T.problem, 206, 16, 'b'); }
@@ -1379,6 +1485,7 @@
         for (var sq0 = 0; sq0 < sl.length; sq0++) text(sl[sq0], tq.x, sy0 + 38 + sq0 * (sf + 5), sf, C.ink, 'center', 'b');
       }
       var on = !sh.hop && sh.col === T.col && sh.row === T.row && sh.stunT <= 0, hq0 = pj(S2.shivX(s), S2.ROW_Y[sh.row] + 12, 1.3);
+      if (opts.hints !== false) { drawHallGuide(s, T, on, room, now); }
       if (on) {
         // MASH TO FIX: the bar fills on its own, every Space / E press (or tap of FIX) pushes it on
         var mf = H.fixT > 0 ? 1 - H.fixT / (H.fixTotal || S2.HALL.FIX_TIME) : 0, pulse = 1 + Math.sin(now * 18) * 0.04, mk = ACTKEY === 'tap Shiv' ? 'MASH FIX!' : 'MASH SPACE!';
@@ -1549,7 +1656,7 @@
   function drawActPrompt(s, now) {
     var sh = s.shiv;
     // first-run pointer: where the goat chow is, until Shiv carries something
-    if (s.tutorial && !sh.carry && !(sh.row === 5 && sh.col <= 1)) {
+    if (s.tutorial && !sh.carry && !(sh.row === 5 && sh.col <= 1) && opts.hints === false) { // (hints on: the guide's pointer does this)
       var bq = pj(64, 690, 1.15), bob = Math.sin(now * 5) * 5;
       box(bq.x - 112, bq.y - 64 + bob, 224, 40, '#fff3c2', { lw: 2.5, shadow: 5, seed: 77 });
       text('BUY GOAT CHOW HERE', bq.x, bq.y - 44 + bob, 20, C.ink);

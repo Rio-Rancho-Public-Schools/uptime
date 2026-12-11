@@ -1385,6 +1385,83 @@
     return t.level === (c.item === 'coffee' ? 1 : 2) ? t.level + 1 : 0;
   }
 
+
+  // ---------------------------------------------------------------- in-game guide (read-only: never changes state)
+  // The ONE next thing a first-time player should do in Coffee Break / Full Shift, derived purely from sim state.
+  // Returns { id, text, key, target } or null. target = { type: 'shelf', idx } | { type: 'jack', pad }. key = the key chip
+  // ('ARROWS' | 'E' | 'SPACE' | 'ENTER' | null). opt.touch swaps key words for taps. The renderer, the first-run
+  // tutorial line and the node check (tools/guide_check.js) all read this one function.
+  function objective(s, opt) {
+    if (!s || s.over || s.mode === 'hall') return null;
+    var touch = !!(opt && opt.touch), E = touch ? 'tap Shiv' : 'press E', sh = s.shiv, carry = sh.carry ? sh.carry.item : null;
+    var onShelf = sh.row === 5 ? Math.floor(sh.col / 2) : -1, onJack = sh.row === 0 ? padByCol(sh.col) : -1;
+    var i, t, built = 0, free = -1, fd = 99, jam = -1, unp = -1;
+    for (i = 0; i < PADS.length; i++) {
+      t = s.towers[i];
+      if (t && !t.nando) built++;
+      if (!t) { var d = Math.abs(PADS[i].col - sh.col); if (d < fd) { fd = d; free = i; } }
+      if (t && t.paper > 0 && (jam < 0 || i === onJack)) jam = i;
+      if (t && t.unplugged && t.kind !== 'tyrus' && unp < 0) unp = i;
+    }
+    function O(id, text, key, target) { return { id: id, text: text, key: key, target: target || null }; }
+    function up(item) { // the jack of the nearest tower this carried item can raise
+      var best = -1, bd = 99;
+      for (var k = 0; k < PADS.length; k++) if (upgradeTarget(s, k)) { var dd = Math.abs(PADS[k].col - sh.col); if (dd < bd) { bd = dd; best = k; } }
+      return best;
+    }
+    // 1. boss phases
+    if (s.boss && s.boss.active) {
+      if (carry === 'usb') return O('boss-usb', 'BOSS: carry the USB down to an ANSWER SHELF and ' + E, 'E');
+      if (carry) return O('boss-carry', 'BOSS: run it up to ADAN (far right) and ' + E, 'E', { type: 'jack', pad: PADS.length - 1 });
+      if (s.boss.stage === 'round') return O('boss-grab', 'BOSS: grab the answer Adan asks for from an ANSWER SHELF', 'E');
+      return O('boss-wait', 'BOSS: keep dodging, keep your towers plugged in', 'ARROWS');
+    }
+    // 2. urgent: a paper jam, then an unplugged tower
+    if (jam >= 0) {
+      if (onJack === jam) return O('jam-here', 'Paper jam! Mash ' + (touch ? 'tap Shiv' : 'SPACE') + ' to clear it (x' + s.towers[jam].paper + ')', touch ? 'E' : 'SPACE', { type: 'jack', pad: jam });
+      return O('jam', 'Paper jam! Hop to its glowing jack and mash ' + (touch ? 'tap Shiv' : 'SPACE'), 'ARROWS', { type: 'jack', pad: jam });
+    }
+    if (unp >= 0) return O('unplug', 'Kris unplugged a tower: hop to its jack', 'ARROWS', { type: 'jack', pad: unp });
+    // 3. carrying something
+    if (carry) {
+      var name = TOWERS[carry] ? TOWERS[carry].name : '';
+      var nn = built === 0 ? '3. ' : '', n4 = built === 0 ? '4. ' : '';
+      if (TOWERS[carry]) {
+        if (sh.row !== 0) return O('carry', nn + 'Carry it up across the hallway (watch the carts!)', 'ARROWS', free >= 0 ? { type: 'jack', pad: free } : null);
+        if (free < 0) return O('nofree', 'Every jack is busy: ' + E + ' on a tower to swap it', 'E');
+        if (onJack === free || (onJack >= 0 && !s.towers[onJack])) return O('plug-here', n4 + 'Tower ready to place: ' + E + ' to plug it in here', 'E', { type: 'jack', pad: onJack });
+        return O('plug', n4 + 'Stand on a glowing jack and ' + E + ' to plug in', 'E', { type: 'jack', pad: free });
+      }
+      if (carry === 'coffee' || carry === 'shots') {
+        var lv = carry === 'coffee' ? 1 : 2, tgt = up(carry), nm = carry === 'coffee' ? 'COFFEE' : '10 SHOTS';
+        if (tgt < 0) return O('noup', nm + ' needs a LV ' + lv + ' tower: build one first', null);
+        if (onJack === tgt) return O('upgrade-here', E.charAt(0).toUpperCase() + E.slice(1) + ' to upgrade this tower to LV ' + (lv + 1), 'E', { type: 'jack', pad: tgt });
+        return O('upgrade', 'Plug ' + nm + ' into a LV ' + lv + ' tower to upgrade it', 'ARROWS', { type: 'jack', pad: tgt });
+      }
+      if (carry === 'sticky') return O('sticky', 'Feed it to GOATNANDO on his glowing jack', 'ARROWS', { type: 'jack', pad: NANDO_PAD });
+      return null;
+    }
+    // 4. hands empty
+    var coffeeNow = s.nudge && s.nudge.on;
+    if (s.tickets < ITEM_PRICE.goat) return O('earn', 'Earn tickets by stopping zombies (cheapest tower: 40)', null);
+    if (built === 0) {
+      if (onShelf < 0 && sh.row !== 5) return O('closet', '1. Hop down to the SUPPLY CLOSET', 'ARROWS', { type: 'shelf', idx: 0 });
+      return O('buy-goat', '2. Stand on GOAT CHOW and ' + E + ' to buy (40 tickets)', 'E', { type: 'shelf', idx: 0 });
+    }
+    if (built === 1 && s.wave === 1 && s.phase === 'prewave' && !coffeeNow) return O('ready', 'Tower ready! Kris zombies are coming: they walk the red path to the DATA CENTER', 'ENTER');
+    var canUp = false; for (i = 0; i < PADS.length; i++) if (s.towers[i] && s.towers[i].kind !== 'tyrus' && s.towers[i].level === 1) canUp = true;
+    if ((coffeeNow || (canUp && built >= 3)) && s.tickets >= ITEM_PRICE.coffee && s.wave >= SHELVES[COFFEE_SHELF].unlock) {
+      if (sh.row !== 5) return O('closet-coffee', 'Hop down to the closet: COFFEE (40) upgrades a tower', 'ARROWS', { type: 'shelf', idx: COFFEE_SHELF });
+      return O('buy-coffee', 'Stand on COFFEE and ' + E + ' to buy it (40 tickets)', 'E', { type: 'shelf', idx: COFFEE_SHELF });
+    }
+    if (free >= 0) {
+      if (sh.row !== 5) return O('closet-more', 'Add another tower: hop down to GOAT CHOW (40) in the closet', 'ARROWS', { type: 'shelf', idx: 0 });
+      return O('buy-more', 'Stand on GOAT CHOW and ' + E + ' to buy another tower (40)', 'E', { type: 'shelf', idx: 0 });
+    }
+    if (s.phase === 'prewave') return O('between', 'Next wave soon: ENTER sends it early for +15 tickets', 'ENTER');
+    return O('wave', 'Zombies on the red path! Stand on a jack and tap ' + (touch ? 'Shiv' : 'SPACE') + ' to overdrive its tower', touch ? 'E' : 'SPACE');
+  }
+
   function delivered(s, real) {
     addScream(s, 10);
     addScore(s, 50 * streakMult(s));
@@ -1925,7 +2002,7 @@
     DT: DT, W: W, H: H, CELL: CELL, COLS: COLS, ROW_Y: ROW_Y, ROW_LANE: ROW_LANE, LANE_ROW: LANE_ROW, PATH: PATH, CORE: CORE,
     PADS: PADS, NANDO_PAD: NANDO_PAD, ADAN_COL: ADAN_COL, DESK: DESK, TOWERS: TOWERS, SHELVES: SHELVES, ENEMIES: ENEMIES,
     WAVES: WAVES, LANES: LANES, BOSS1: BOSS1, BOSS2: BOSS2, ANSWER_ITEMS: ANSWER_ITEMS, ITEM_PRICE: ITEM_PRICE, PATH_LEN: PATH_LEN, INSIDE_D: INSIDE_D,
-    create: create, step: step, overdrive: overdrive, onJack: onJack, upgradeTarget: upgradeTarget, COFFEE_SHELF: COFFEE_SHELF, setNudgeOff: function (v) { NUDGE_OFF = !!v; }, OD: OD, setOverdriveOff: function (v) { OD_OFF = !!v; }, queueHop: queueHop, setRoute: setRoute, scream: scream, canScream: canScream,
+    create: create, step: step, overdrive: overdrive, objective: objective, onJack: onJack, upgradeTarget: upgradeTarget, COFFEE_SHELF: COFFEE_SHELF, setNudgeOff: function (v) { NUDGE_OFF = !!v; }, OD: OD, setOverdriveOff: function (v) { OD_OFF = !!v; }, queueHop: queueHop, setRoute: setRoute, scream: scream, canScream: canScream,
     callNext: callNext, actNow: actNow, checkCollisions: checkCollisions, exposedRows: exposedRows, hazHalf: hazHalf,
     SHIV_HALF: SHIV_HALF, HAZ_INSET: HAZ_INSET, HOP_TIME: HOP_TIME, HOP_GRACE: HOP_GRACE, HOP_OUT: HOP_OUT, DWELL: DWELL, posAt: posAt, rowSafe: rowSafe, shivX: shivX, shivRowNow: shivRowNow, cellX: cellX,
     padByCol: padByCol, spawnEnemy: spawnEnemy, debugBuild: function (st, pad, kind) { st.towers[pad] = newTower(st, kind, 0); }, hallMult: hallMult, streakMult: streakMult, startAt: startAt, finish: finish, rankFor: rankFor,

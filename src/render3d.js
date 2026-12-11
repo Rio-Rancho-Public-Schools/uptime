@@ -203,7 +203,7 @@ function regionTex(base, y0, y1) {
 }
 
 // ------------------------------------------------------------------ static diorama
-let schoolGroup = null, serverObjs = [], shelfMeshes = [], ticketTile = null, snowMeshes = [];
+let beacon = null, glowMat = null, glowFar = null, glowNear = null, schoolGroup = null, serverObjs = [], shelfMeshes = [], ticketTile = null, snowMeshes = [];
 // side-scroll: the TD board's own floors (hidden in HALL PASS, where each wing brings its own long floors) + the board texture
 let baseObjs = [], boardTex = null;
 let holi = null; // HOLIDAY decorations (title screen only): wreath, presents, candy-cane path edges, coloured lights
@@ -776,6 +776,19 @@ function buildSchool() {
   // the lit ticket tile (the wing itself is built per level by buildWing)
   ticketTile = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.6, toneMapped: false }));
   g.add(ticketTile);
+  // HALL PASS ticket beacon: a bouncing red "FIX ME!" pin above the ticket door and a pulsing glow frame around it
+  // (pure decoration, positioned in drawSchool from the sim's ticket; hidden when Settings "Show hints" is off)
+  beacon = new THREE.Group();
+  const bm = new THREE.MeshBasicMaterial({ color: '#ff3b30', toneMapped: false });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.46, 4).rotateX(Math.PI), bm); cone.position.y = 0.23;
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.34, 0.17), bm); shaft.position.y = 0.63;
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.26), plate('FIX ME!', 0.9, 0.26, '#ffd23f', '#b0262a', 64)); tag.position.y = 0.98;
+  beacon.add(cone, shaft, tag); beacon.userData.tag = tag; g.add(beacon);
+  glowMat = new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false });
+  // hollow frames (bars in FRONT of the neighbours' lockers, so the glow is never hidden): far door 0.62 x 1.0, near door 0.56 x 0.22
+  const frame = (w, h, th, d) => { const f = new THREE.Group(); [[0, h / 2 + th / 2, w + 2 * th, th], [-(w / 2 + th / 2), 0, th, h], [w / 2 + th / 2, 0, th, h], [0, -(h / 2 + th / 2), w + 2 * th, th]].forEach((b) => { const m = new THREE.Mesh(new THREE.BoxGeometry(b[2], b[3], d), glowMat); m.position.set(b[0], b[1], 0); f.add(m); }); return f; };
+  glowFar = frame(0.62, 1.0, 0.09, 0.03); glowNear = frame(0.56, 0.22, 0.06, 0.03);
+  g.add(glowFar, glowNear);
   g.visible = false;
 }
 // ------------------------------------------------------------------ HALL PASS side-scroll: one WING per level
@@ -1082,6 +1095,16 @@ function drawSchool(s, now) {
   drawExit(s, now);
   snowMeshes.forEach((m) => { m.visible = !!R.opts.winter; });
   ticketTile.visible = !!T;
+  const hintsOn = R.opts.hints !== false, bw = hintsOn && T && !s.over;
+  beacon.visible = !!bw; glowFar.visible = !!bw && T.row === 0; glowNear.visible = !!bw && T.row !== 0;
+  if (bw) {
+    const far = T.row === 0, bx = wx(S.cellX(T.col)), pulse = 0.5 + 0.5 * Math.sin(now * 7), bob = Math.abs(Math.sin(now * 4.5)) * 0.22;
+    const fixing = H.fixT > 0, k = fixing ? 0.6 : 1;
+    glowMat.color.set(pulse > 0.5 ? '#ffd23f' : '#ff7a1a'); glowMat.opacity = (0.55 + 0.45 * pulse) * k;
+    if (far) { glowFar.position.set(bx, 0.5, wz(312) + 0.13); beacon.position.set(bx, H_AISLE + 0.04 + bob, wz(352)); }
+    else { glowNear.position.set(bx, H_CLOSET + 0.11, wz(724) + 0.08); beacon.position.set(bx, H_CLOSET + 0.42 + bob, wz(724) + 0.1); }
+    beacon.scale.setScalar((fixing ? 0.75 : 1) * (far ? 1 : 0.7));
+  }
   if (T) { ticketTile.position.set(wx(S.cellX(T.col)), groundY(S.ROW_Y[T.row]) + 0.012, wz(S.ROW_Y[T.row] + 10)); ticketTile.material.opacity = H.fixT > 0 ? 0.9 : 0.45 + 0.3 * Math.abs(Math.sin(now * 4)); }
 
 }
