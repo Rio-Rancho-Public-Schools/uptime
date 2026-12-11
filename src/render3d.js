@@ -1349,7 +1349,7 @@ function ufoBeam(x, z, t, topY, now, ux, uz) {
 }
 R3.ufoBeam = ufoBeam;
 const MB_FIX = (() => { const q = /[?&]mbt=([\d.]+)/.exec(location.search); return q ? +q[1] : null; })();
-const MB = { x: wx(455), z: wz(335), tx: wx(580), tz: wz(305), CYC: 30, T0: 3.0, PER: 2.5, NT: 9 };
+const MB = { x: wx(470), z: wz(415), tx: wx(605), tz: wz(395), CYC: 30, T0: 3.0, PER: 2.5, NT: 9 };
 const sm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 function mbBills(cy, reduced) {
   const out = [];

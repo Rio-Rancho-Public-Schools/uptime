@@ -128,7 +128,7 @@
   };
 
   // the title menu plays 'Money Bags Baker', then the anthem, then Baker again, and so on
-  var MENU_NEXT = { anthem: 'moneybags', moneybags: 'anthem' };
+  var MENU_NEXT = { anthem: 'moneybags', moneybags: 'moneybags' }; // operator: Money Bags Baker is THE menu song (loops); the anthem plays only if something asks for it, then hands back to Baker
   function menuNext(key) { if (curKey === key && MENU_NEXT[key]) { curKey = null; Au.playMusic(MENU_NEXT[key]); } }
   Au.playMusic = function (key) {
     if (curKey === key) return;
