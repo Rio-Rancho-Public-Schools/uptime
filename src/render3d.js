@@ -446,6 +446,7 @@ function spriteE(name) {
 }
 // a paper name tag for the title cast ("SHIV", "ADAN"): a small sign card that stands in front of the character
 function nameTagE(txt, bg, ink) {
+  if (texEntries['nt|' + txt + bg]) return texEntries['nt|' + txt + bg]; // perf: draw each tag once, not every frame
   const cv = document.createElement('canvas'); cv.width = 300; cv.height = 110;
   const g = cv.getContext('2d');
   g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(4, 4, 292, 102, 18) : g.rect(4, 4, 292, 102); g.fill();
@@ -702,7 +703,9 @@ function hazardModel(h) {
   return m;
 }
 function sweepHazards() {
-  for (const [id, m] of hzModels) if (!hzSeen.has(id)) { scene.remove(m); hzModels.delete(id); }
+  // perf: free each departed hazard's geometry (materials/labels are shared caches: keep them). Without this every
+  // kid group / cart / buffer that walked off leaked its meshes, and the GC pauses showed up as frame jitter.
+  for (const [id, m] of hzModels) if (!hzSeen.has(id)) { scene.remove(m); m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); hzModels.delete(id); }
   hzSeen.clear();
 }
 function drawHall(s, now) {
@@ -1348,6 +1351,9 @@ function ufoBeam(x, z, t, topY, now, ux, uz) {
   });
 }
 R3.ufoBeam = ufoBeam;
+// perf probe (debug only): renderer counters + scene size
+R3.stats = function () { let n = 0; scene.traverse((o) => { if (o.visible) n++; }); const i = renderer.info;
+  return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, objs: n, shadows: renderer.shadowMap.enabled, hq: hq }; };
 const MB_FIX = (() => { const q = /[?&]mbt=([\d.]+)/.exec(location.search); return q ? +q[1] : null; })();
 const MB = { x: wx(470), z: wz(415), tx: wx(605), tz: wz(395), CYC: 30, T0: 3.0, PER: 2.5, NT: 9 };
 const sm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
@@ -1403,7 +1409,7 @@ function drawMoneyBags(t, now) {
   if (S.vis > 0.02) {
     const sp = card('title', 'mb').set(spriteE(S.pose), 2.05, false, false).at(MB.x, S.hop + (1 - S.vis) * 0.9, MB.z, 1);
     if (S.vis < 1) { sp.g.scale.setScalar(0.25 + 0.75 * S.vis); sp.g.rotation.y += (1 - S.vis) * Math.PI * 4; } else sp.g.scale.setScalar(1);
-    card('title', 'tagMB').set(nameTagE('MONEY BAGS', '#c8102e', '#ffffff'), 0.42, false, false).at(wx(580), 0, wz(590), 1); // same size as SHIV / ADAN, in FRONT of the goat (nearer than z 560) and Shiv so nothing covers it
+    card('title', 'tagMB').set(nameTagE('MONEY BAGS', '#c8102e', '#ffffff'), 0.42, false, false).at(MB.x + (wx(-50) - wx(0)), 0, MB.z + (wz(470) - wz(415)), 1); // same size as SHIV / ADAN, in FRONT of the goat (nearer than z 560) and Shiv so nothing covers it
     const tg = pools.title.m.get('tagMB'); if (tg) tg.g.scale.setScalar(0.4 + 0.6 * S.vis);
   }
   if (S.ufo) { const u = card('title', 'ufo').set(spriteE('prop_ufo'), 0.8, false, false).at(S.ufo.x, S.ufo.y, MB.z - 0.3, 1); u.g.scale.setScalar(S.ufo.s); u.g.rotation.z = Math.sin(now * 3) * 0.05; }
