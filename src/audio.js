@@ -56,7 +56,7 @@
     getJSON('assets/music/music.json', function (m) {
       Object.keys(m).forEach(function (k) { if (k[0] !== '_' && m[k] && m[k].file) Au.music[k] = m[k]; });
       // decode the title track first, then the rest
-      ['anthem', 'gameplay', 'boss', 'victory', 'gameover', 'latewave', 'title'].forEach(function (k) { if (Au.music[k]) getBuf('assets/music/' + Au.music[k].file, function () {}); });
+      ['anthem', 'gameplay', 'boss', 'victory', 'gameover', 'latewave', 'title', 'moneybags'].forEach(function (k) { if (Au.music[k]) getBuf('assets/music/' + Au.music[k].file, function () {}); });
     });
     // sfx.json: accepts {name:{file}}, {name:"file"}, [{name,file}] or {sfx:[...]}
     getJSON('assets/sfx/sfx.json', function (m) {
@@ -127,6 +127,9 @@
     bus.duck.gain.setTargetAtTime(1, t + secs, 0.12);
   };
 
+  // the title menu plays 'Money Bags Baker', then the anthem, then Baker again, and so on
+  var MENU_NEXT = { anthem: 'moneybags', moneybags: 'anthem' };
+  function menuNext(key) { if (curKey === key && MENU_NEXT[key]) { curKey = null; Au.playMusic(MENU_NEXT[key]); } }
   Au.playMusic = function (key) {
     if (curKey === key) return;
     if (!unlocked) { Au.pendingMusic = key; return; }
@@ -141,7 +144,8 @@
         if (curKey !== key) return;
         var src = ac.createBufferSource(); src.buffer = b;
         if (m.loop) { src.loop = true; src.loopStart = m.loop[0]; src.loopEnd = Math.min(b.duration, m.loop[1]); }
-        else if (key === 'anthem' || key === 'title') src.loop = true;
+        else if (key === 'title') src.loop = true;
+        else if (MENU_NEXT[key]) src.onended = function () { if (cur && cur.src === src) menuNext(key); };
         var g = ac.createGain(); g.gain.value = 0;
         src.connect(g); g.connect(bus.duck);
         g.gain.setTargetAtTime(1, ac.currentTime, 0.15);
@@ -151,7 +155,8 @@
     } else {
       try {
         htmlMusic = new Audio(url);
-        htmlMusic.loop = !!m.loop || key === 'anthem';
+        htmlMusic.loop = !!m.loop;
+        if (MENU_NEXT[key]) { var hm = htmlMusic; hm.addEventListener('ended', function () { if (htmlMusic === hm) menuNext(key); }); }
         htmlMusic.volume = Au.muted ? 0 : Au.vol.music * 0.7;
         var pr = htmlMusic.play(); if (pr && pr.catch) pr.catch(function () {});
       } catch (e) { htmlMusic = null; }

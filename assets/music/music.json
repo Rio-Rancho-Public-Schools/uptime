@@ -56,5 +56,12 @@
   "dur": 5.6,
   "loop": null,
   "use": "network down sting"
+ },
+ "moneybags": {
+  "file": "moneybags.mp3",
+  "suno_id": "5ec7bd6b-18ad-4139-8fbe-afcd7d32bedf",
+  "dur": 129.6,
+  "loop": null,
+  "use": "'Money Bags Baker' song: title menu after the anthem (they alternate); in-game hook 64-94 s (bridge into chorus) for Money Bags' entrance"
  }
 }

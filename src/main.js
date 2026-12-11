@@ -148,7 +148,7 @@
   };
   G.toTitle = function () {
     G.state = 'title'; stateT = 0; I.release();
-    UI.title(); Au.playMusic('anthem');
+    UI.title(); Au.playMusic('moneybags'); // menu: 'Money Bags Baker' first, then the anthem, alternating (audio.js MENU_NEXT)
     setTimeout(function () { if (G.state === 'title') UI.bark('goat_name', { boss: true }); }, 1800);
   };
   G.pause = function () { if (G.state !== 'play') return; G.state = 'paused'; I.release(); UI.pause(); Au.suspend(true); };
