@@ -632,6 +632,156 @@
    ],
    "scale": 0.9231,
    "origHeight": 252
+  },
+  "moneybags_idle": {
+   "file": "moneybags_idle.png",
+   "width": 264,
+   "height": 552,
+   "anchor": [
+    0.4976,
+    0.9621
+   ],
+   "scale": 0.7407
+  },
+  "moneybags_grab": {
+   "file": "moneybags_grab.png",
+   "width": 381,
+   "height": 556,
+   "anchor": [
+    0.4069,
+    0.9599
+   ],
+   "scale": 0.7407
+  },
+  "moneybags_throw_wind": {
+   "file": "moneybags_throw_wind.png",
+   "width": 357,
+   "height": 554,
+   "anchor": [
+    0.4293,
+    0.9523
+   ],
+   "scale": 0.7407
+  },
+  "moneybags_throw": {
+   "file": "moneybags_throw.png",
+   "width": 620,
+   "height": 556,
+   "anchor": [
+    0.2416,
+    0.9536
+   ],
+   "scale": 0.7407
+  },
+  "moneybags_laugh": {
+   "file": "moneybags_laugh.png",
+   "width": 242,
+   "height": 554,
+   "anchor": [
+    0.5899,
+    0.9571
+   ],
+   "scale": 0.7407
+  },
+  "moneybags_panic": {
+   "file": "moneybags_panic.png",
+   "width": 448,
+   "height": 628,
+   "anchor": [
+    0.5515,
+    0.9643
+   ],
+   "scale": 0.7407
+  },
+  "moneybags_head_m0": {
+   "file": "moneybags_head_m0.png",
+   "width": 211,
+   "height": 252,
+   "anchor": [
+    0.4911,
+    1.0224
+   ],
+   "scale": 0.6667
+  },
+  "moneybags_head_m1": {
+   "file": "moneybags_head_m1.png",
+   "width": 211,
+   "height": 252,
+   "anchor": [
+    0.4911,
+    1.0224
+   ],
+   "scale": 0.6667
+  },
+  "moneybags_head_m2": {
+   "file": "moneybags_head_m2.png",
+   "width": 211,
+   "height": 252,
+   "anchor": [
+    0.4911,
+    1.0224
+   ],
+   "scale": 0.6667
+  },
+  "moneybags_head_m3": {
+   "file": "moneybags_head_m3.png",
+   "width": 211,
+   "height": 252,
+   "anchor": [
+    0.4911,
+    1.0224
+   ],
+   "scale": 0.6667
+  },
+  "prop_moneytree": {
+   "file": "prop_moneytree.png",
+   "width": 297,
+   "height": 432,
+   "anchor": [
+    0.491,
+    0.9316
+   ],
+   "scale": 0.5122
+  },
+  "prop_bill": {
+   "file": "prop_bill.png",
+   "width": 98,
+   "height": 57,
+   "anchor": [
+    0.5038,
+    0.8947
+   ],
+   "scale": 0.2332
+  },
+  "prop_cashwad": {
+   "file": "prop_cashwad.png",
+   "width": 139,
+   "height": 92,
+   "anchor": [
+    0.4954,
+    0.9491
+   ],
+   "scale": 0.4396
+  },
+  "prop_ufo": {
+   "file": "prop_ufo.png",
+   "width": 444,
+   "height": 182,
+   "anchor": [
+    0.4995,
+    0.9442
+   ],
+   "scale": 0.5944
+  },
+  "prop_gold_po": {
+   "file": "prop_gold_po.png",
+   "width": 127,
+   "height": 162,
+   "anchor": [
+    0.4942,
+    0.9459
+   ],
+   "scale": 0.4615
   }
  }
 }

@@ -162,7 +162,41 @@
       } catch (e) { htmlMusic = null; }
     }
   };
+  // Money Bags' song: play key's file from `start` for `dur` seconds (fade in/out), then go back to the track that was playing.
+  // Reports as currentMusic() === key while it plays. The WebAudio path uses start(when, offset, duration) so the end is exact; the
+  // HTML-audio fallback seeks and stops on timeupdate. onDone (optional) is called when it returns to the level track.
+  Au.playSegment = function (key, start, dur, back, onDone) {
+    if (!unlocked) return false;
+    var m = Au.music[key]; if (!m && canFetch) return false;
+    var file = m ? m.file : key + '.mp3', url = 'assets/music/' + file;
+    Au.stopMusic(0.5);
+    curKey = key; var token = ++segToken;
+    function finish() { if (segToken !== token || curKey !== key) return; curKey = null; cur = null; if (onDone) onDone(); if (back) Au.playMusic(back); }
+    if (ac && canFetch) {
+      getBuf(url, function (b) {
+        if (segToken !== token || curKey !== key) return;
+        var src = ac.createBufferSource(); src.buffer = b;
+        var g = ac.createGain(), t0 = ac.currentTime, d = Math.min(dur, Math.max(1, b.duration - start));
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + 0.4); g.gain.setValueAtTime(1, t0 + Math.max(0.5, d - 1.2)); g.gain.linearRampToValueAtTime(0, t0 + d);
+        src.connect(g); g.connect(bus.duck);
+        src.onended = finish;
+        src.start(0, start, d);
+        cur = { src: src, g: g };
+      });
+    } else {
+      try {
+        var hm = htmlMusic = new Audio(url); hm.volume = Au.muted ? 0 : Au.vol.music * 0.7;
+        hm.addEventListener('loadedmetadata', function () { try { hm.currentTime = start; } catch (e) {} });
+        hm.addEventListener('timeupdate', function () { if (htmlMusic === hm && hm.currentTime >= start + dur) { hm.pause(); htmlMusic = null; finish(); } });
+        hm.addEventListener('ended', function () { if (htmlMusic === hm) { htmlMusic = null; finish(); } });
+        var pr = hm.play(); if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) { htmlMusic = null; }
+    }
+    return true;
+  };
+  var segToken = 0;
   Au.stopMusic = function (fade) {
+    segToken++;
     curKey = null;
     if (cur && ac) {
       var c = cur; cur = null;

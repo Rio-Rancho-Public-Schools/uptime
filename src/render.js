@@ -1433,6 +1433,13 @@
     } else circ(px0 + 28, py0 + 18, 9, '#3c9a5f', '#1c5a35');
     text(head, px0 + 54 + w1 / 2, py0 + 19, 22, green ? C.green : C.red, 'center', 'b');
     text(tail, px0 + 54 + w1 + 22 + w2 / 2, py0 + 19, 15, C.ink, 'center', 'b');
+    // Money Bags: the one-time hints (Sim.hallHint), a second pill under the objective; drawHallGuide only runs with Show hints on
+    var mh = S2.hallHint ? S2.hallHint(s) : null;
+    if (mh) {
+      ctx.font = '800 20px ' + FB; var mw = Math.min(700, 40 + ctx.measureText(mh.text).width), mx = 12, my = 72;
+      box(mx, my, mw, 34, mh.id === 'mb-ring' ? '#ffe4e0' : '#eaffef', { lw: 3, shadow: 4, edge: mh.id === 'mb-ring' ? '#b0262a' : '#3c9a5f', seed: 31 });
+      text(mh.text, mx + mw / 2, my + 18, 20, mh.id === 'mb-ring' ? C.red : C.green, 'center', 'b');
+    }
   }
   function drawHallOverlay(s, ui, now, dt) {
     var H = s.hall, sh = s.shiv, S2 = S;
@@ -1548,6 +1555,8 @@
     var hk = H.cable > 0, hkey = ACTKEY === 'tap Shiv' ? 'HOOK' : 'E';
     box(12, 6, 214, 30, hk ? '#2a6fd6' : '#8d8f96', { lw: 2, shadow: hk ? 4 : 1, seed: 95 });
     text(hkey + ': CABLE HOOK x' + H.cable, 119, 21, 16, hk ? '#fff' : '#dcdde0', 'center', 'b');
+    // the petty-cash jar (Money Bags): every 5 pocketed bills = a signed PO = +1 cable charge. Shown from level 2 on (never on the boss wing).
+    if (H.mb && H.level >= 2) { box(12, 40, 214, 26, '#2e7d4f', { lw: 2, shadow: 2, seed: 96 }); text('PETTY CASH ' + H.jar + '/' + S2.HALL.MB_JAR, 119, 53, 15, '#fff', 'center', 'b'); }
     // level start banner
     var age = s.t - H.levelT0;
     if (H.phase === 'run' && age > 0.55 && age < 3.1) { age -= 0.5;

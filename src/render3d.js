@@ -450,7 +450,8 @@ function nameTagE(txt, bg, ink) {
   const g = cv.getContext('2d');
   g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(4, 4, 292, 102, 18) : g.rect(4, 4, 292, 102); g.fill();
   g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke();
-  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 64px "Arial Black",Impact,sans-serif';
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 64; g.font = '900 ' + fs + 'px "Arial Black",Impact,sans-serif';
+  while (g.measureText(txt).width > 264 && fs > 20) { fs -= 2; g.font = '900 ' + fs + 'px "Arial Black",Impact,sans-serif'; } // long names (MONEY BAGS) shrink to fit
   g.fillText(txt, 150, 60);
   return entry('nt|' + txt + bg, cv, cv.width, cv.height, 0.5, 1.0, 110);
 }
@@ -722,7 +723,7 @@ function drawHall(s, now) {
       if (E) card('hz', 'adan' + h.id).set(E, L / (E.aspect * E.hScale), h.dir > 0, false).at(wx(h.x), 0.27, wz(h.y + 12), 1);
     }
   }
-  if (s.mode === 'hall') { drawChaser(s, now); drawBossRoom(s, now); }
+  if (s.mode === 'hall') { drawChaser(s, now); drawBossRoom(s, now); drawMoneyBagsHall(s, now); }
   sweepHazards();
   for (const p of s.pickups) {
     const pc = p.kind === 'coffee' || p.kind === 'brew' ? R.paintItem('coffee') : p.kind === 'treat' ? R.paintTreat() : R.paintPickup(p.kind === 'stack' ? 'stub' : p.kind);
@@ -1089,6 +1090,100 @@ function drawBossRoom(s, now) {
     giftMesh.rotation.set(-0.5 + f * 4, 0, f * 9);
   }
 }
+
+// ---- MONEY BAGS in the hall (phase 1): five money trees on the far wall, the UFO that beams him in/out, him, the red "$" ring, the bill in
+// the air, floor cash, and the bills above Adan while he counts. Pure drawing from s.hall.mb (the sim decides everything).
+let mbRing = null, mbDollar = null, mbCashRings = [];
+function drawMoneyBagsHall(s, now) {
+  const H = s.hall, M = H.mb;
+  if (!mbRing) {
+    mbRing = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0.8, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); mbRing.renderOrder = 5;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+    g.fillStyle = '#ff3b30'; g.font = '900 104px "Arial Black",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#7a1a10'; g.strokeText('$', 64, 70); g.fillText('$', 64, 70);
+    mbDollar = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvasTex(cv), transparent: true, toneMapped: false, depthWrite: false })); mbDollar.renderOrder = 6;
+    schoolGroup.add(mbRing); schoolGroup.add(mbDollar);
+    for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.29, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#3cdc6a', transparent: true, opacity: 0.85, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); r.renderOrder = 5; r.visible = false; schoolGroup.add(r); mbCashRings.push(r); }
+  }
+  if (!M || wingLevel !== H.level) { mbRing.visible = mbDollar.visible = false; mbCashRings.forEach((r) => { r.visible = false; }); return; } // (the global pool sweep in R3.draw removes the cards)
+  const K = SHIV_CARD_H / 1.055, rowY = S.ROW_Y[0], gy = groundY(rowY), zT = wz(rowY + 2), HOLD = S.HALL.MB_ADAN_COUNT;
+  // the trees (every wing but the boss's): bills, ornaments, a star. Level 1 has a "BACK IN 5 MIN" sign on the first one; rush levels hang the meeting sign
+  M.trees.forEach((col, i) => {
+    const x = wx(S.cellX(col));
+    card('mbp', 'tree' + i).set(spriteE('prop_moneytree'), 1.5 * K, false, false).at(x, gy, zT, 1);
+    const txt = M.meeting ? 'IN A BUDGET MEETING' : (H.level === 1 && i === 0 ? 'BACK IN 5 MIN' : null);
+    if (txt) card('mbp', 'sign' + i).set(nameTagE(txt, '#fff3c2', '#7a1a10'), 0.62 * K, false, false).at(x, gy + 0.02, zT + 0.12, 1);
+  });
+  const A = M.act, sh = s.shiv, shx = S.shivX(s);
+  let bx = 0, bz = zT + 0.12;
+  if (A) {
+    const tx = wx(S.cellX(A.col)), side = (A.col % 2 ? -1 : 1);
+    bx = tx + 0.75; // beside the tree
+    const far = tx + side * 7, hereX = tx + 0.2, hereY = gy + 1.5 * K;
+    let ufoX = null, ufoY = hereY, beam = 0, vis = 1;
+    if (A.phase === 'beam' || (A.age < 2.8 && A.phase !== 'leave')) {
+      const a = A.age;
+      if (a < 0.9) { const u = sm(0, 0.9, a); ufoX = far + (hereX - far) * u; ufoY = hereY - 0.35 * (1 - u); }
+      else if (a < 1.9) { ufoX = hereX; ufoY = hereY + Math.sin(a * 5) * 0.03; }
+      else { const u = sm(1.9, 2.8, a); ufoX = hereX + (far - hereX) * u; ufoY = hereY - 0.2 * u; }
+      beam = sm(0.7, 1.0, a) * (1 - sm(1.6, 1.9, a)); vis = sm(0.9, 1.7, a);
+    } else if (A.phase === 'leave') {
+      const a = A.leaveT;
+      if (a < 0.5) { const u = sm(0, 0.5, a); ufoX = far + (hereX - far) * u; } else if (a < 1.1) ufoX = hereX; else { const u = sm(1.1, 1.6, a); ufoX = hereX + (far - hereX) * u; }
+      beam = sm(0.4, 0.6, a) * (1 - sm(1.2, 1.4, a)); vis = 1 - sm(0.55, 1.3, a);
+    }
+    if (ufoX != null) {
+      const u = card('mbp', 'ufo').set(spriteE('prop_ufo'), 0.7 * K, false, false).at(ufoX, ufoY, bz - 0.2, 1); u.g.rotation.z = Math.sin(now * 3) * 0.05;
+      ufoBeam(bx, bz, beam, ufoY - 0.1, now, ufoX, bz - 0.2);
+      if (beam > 0.05) for (let i = 0; i < 6; i++) {
+        const an = now * 3 + i * 1.05, rr = 0.28 * beam, yy = gy + 0.1 + ((now * 0.7 + i / 6) % 1) * 1.6 * K;
+        const c = card('mbp', 'sw' + i).set(spriteE('prop_bill'), 0.22 * K, false, false).at(bx + Math.cos(an) * rr, yy, bz + Math.sin(an) * rr, 1);
+        c.g.rotation.z = an * 2; c.g.scale.setScalar(beam);
+      }
+    }
+    if (vis > 0.02) {
+      let pose = 'moneybags_idle';
+      if (vis < 1) pose = 'moneybags_grab';
+      else if (M.panicT > 0) pose = 'moneybags_panic';
+      else if (M.laughT > 0) pose = 'moneybags_laugh';
+      else if (A.phase === 'wind') pose = 'moneybags_throw_wind';
+      else if (M.air.length && M.air[0].t < 0.3) pose = 'moneybags_throw';
+      const bob = M.laughT > 0 ? Math.abs(Math.sin(now * 18)) * 0.05 : 0;
+      const sp = card('mbp', 'mb').set(spriteE(pose), 1.25 * K, shx > bx, false).at(bx, gy + bob + (1 - vis) * 0.6, bz, 1);
+      if (vis < 1) { sp.g.scale.setScalar(0.25 + 0.75 * vis); sp.g.rotation.y += (1 - vis) * Math.PI * 4; } else sp.g.scale.setScalar(1);
+      const tg = card('mbp', 'tag').set(nameTagE(S.HALL.MB_NAME.toUpperCase(), '#c8102e', '#ffffff'), 0.36 * K, false, false).at(bx, gy + 1.42 * K + bob, bz + 0.05, 1); tg.g.scale.setScalar(0.4 + 0.6 * vis);
+      if (A.phase === 'idle' && H.fixT > 0) { const w = card('mbp', 'wait').set(nameTagE('WAITING...', '#fff3c2', '#7a1a10'), 0.3 * K, false, false).at(bx, gy + 1.42 * K + 0.3, bz + 0.05, 1); void w; }
+    }
+  }
+  // the red $ ring on the marked square: shrinks and pulses through the wind-up, steady in flight
+  const mk = M.marks[0];
+  mbRing.visible = mbDollar.visible = !!mk;
+  if (mk) {
+    const ty = S.ROW_Y[mk.row], f = Math.min(1, (s.t - mk.t0) / Math.max(0.01, mk.dur - S.HALL.MB_FLIGHT));
+    mbRing.position.set(wx(S.cellX(mk.col)), groundY(ty) + 0.02, wz(ty + 10)); mbDollar.position.copy(mbRing.position); mbDollar.position.y += 0.005;
+    const k = 1.35 - 0.5 * f; mbRing.scale.set(k, 1, k); mbRing.material.opacity = 0.5 + 0.4 * Math.abs(Math.sin(now * (f < 1 ? 14 : 22)));
+  }
+  // the bill in the air
+  M.air.forEach((b, i) => {
+    const f = Math.min(1, b.t / b.dur), ty = S.ROW_Y[b.row], x0 = bx, x1 = wx(S.cellX(b.col)), z0 = bz, z1 = wz(ty + 10);
+    const c = card('mbp', 'air' + i).set(spriteE('prop_bill'), 0.3 * K, false, false).at(x0 + (x1 - x0) * f, gy + 0.7 * K + (groundY(ty) + 0.12 - gy - 0.7 * K) * f + Math.sin(f * Math.PI) * 0.8, z0 + (z1 - z0) * f, 1);
+    c.g.rotation.z = f * 10;
+  });
+  // floor cash: a bill lying on the square with a green ring; blinks in its last 1.5 s
+  mbCashRings.forEach((r, i) => {
+    const c = M.cash[i]; r.visible = !!c;
+    if (!c) return;
+    const ty = S.ROW_Y[c.row], blink = c.t < 1.5 && Math.floor(now * 8) % 2 === 0;
+    r.position.set(wx(S.cellX(c.col)), groundY(ty) + 0.02, wz(ty + 10)); r.material.opacity = blink ? 0.2 : 0.85;
+    if (!blink) { const w = card('mbp', 'cash' + i).set(spriteE('prop_cashwad'), 0.3 * K, false, false).at(r.position.x, groundY(ty) + 0.1 + Math.sin(now * 4 + i) * 0.04, r.position.z, 1); void w; }
+  });
+  // Adan counting: bills fan out above his head
+  const C = H.chaser;
+  if (C && C.count > 0) {
+    const y = S.chaserY(C);
+    for (let i = 0; i < 3; i++) { const c = card('mbp', 'cnt' + i).set(spriteE('prop_bill'), 0.22 * K, false, false).at(wx(C.x) + (i - 1) * 0.3, groundY(y) + 0.95 + Math.abs(Math.sin(now * 6 + i * 2)) * 0.12, wz(y + 12) + 0.05, 1); c.g.rotation.z = (i - 1) * 0.5; }
+  }
+}
+
 function drawSchool(s, now) {
   const H = s.hall, T = H.ticket;
   if (wingLevel !== H.level || !wingGroup) buildWing(s);
@@ -1220,6 +1315,110 @@ const TITLE_TOWERS = [
   { i: 3, t: { id: -4, kind: 'lock', level: 1, unplugged: false, popT: 1, fireT: 9, aim: 0, nando: false, shots: 0, replugT: 0, fixT: 0 } }
 ];
 const titleState = { uptime: 100, towers: [], tickets: 999, wave: 9, boss: null, shiv: {} };
+// ------------------------------------------------------------------ MONEY BAGS cameo (title) + reusable UFO beam
+// ufoBeam(x, z, t, topY, now): one shared translucent pale-green/yellow cone + floor glow + rising sparkles. t = 0..1 strength (0 hides it).
+// (x, z) = world position of the floor spot; topY = height of the saucer's underside; ux, uz = the saucer's own x, z (default: straight above, so the beam is vertical). HALL PASS reuses it: R3.ufoBeam(x, z, t, topY, now).
+let beam = null;
+function ufoBeam(x, z, t, topY, now, ux, uz) {
+  if (!beam) {
+    const cv = document.createElement('canvas'); cv.width = 4; cv.height = 128; const g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, 'rgba(210,255,170,.95)'); gr.addColorStop(0.6, 'rgba(235,255,170,.55)'); gr.addColorStop(1, 'rgba(255,255,190,.18)');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+    const dc = document.createElement('canvas'); dc.width = dc.height = 32; const dg = dc.getContext('2d');
+    const rg = dg.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, 'rgba(255,255,230,1)'); rg.addColorStop(1, 'rgba(255,255,200,0)'); dg.fillStyle = rg; dg.fillRect(0, 0, 32, 32);
+    const dotTex = canvasTex(dc), group = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.8, 1, 28, 1, true).translate(0, 0.5, 0),
+      new THREE.MeshBasicMaterial({ map: canvasTex(cv), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.95, 28).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#d9ff9a', transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    glow.position.y = 0.02; const inner = new THREE.Group(); inner.add(cone); group.add(inner); group.add(glow);
+    const sp = [];
+    for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); inner.add(s); sp.push(s); }
+    scene.add(group); beam = { group, inner, cone, glow, sp };
+  }
+  const B = beam; B.group.visible = t > 0.01; if (!B.group.visible) return;
+  B.group.position.set(x, H_SERVER, z);
+  const dx = (ux == null ? x : ux) - x, dz = (uz == null ? z : uz) - z, dy = Math.max(0.1, topY - H_SERVER), h = Math.hypot(dx, dy, dz);
+  B.inner.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / h, dy / h, dz / h));
+  B.cone.scale.set(0.5 + 0.5 * t, h, 0.5 + 0.5 * t); B.cone.material.opacity = 0.62 * t;
+  B.glow.material.opacity = 0.5 * t * (0.85 + 0.15 * Math.sin(now * 14)); B.glow.scale.setScalar(0.6 + 0.4 * t);
+  B.sp.forEach((s, i) => {
+    const u = (now * 0.55 + i / B.sp.length) % 1, a = i * 2.4 + now * 1.2, r = (0.12 + 0.6 * u) * (0.5 + 0.5 * t) * 0.9 * (0.6 + 0.4 * Math.sin(i * 5.1));
+    s.position.set(Math.cos(a) * r, u * h, Math.sin(a) * r); s.scale.setScalar(0.07 + 0.06 * Math.sin(i * 3 + now * 6) ** 2); s.material.opacity = t * Math.sin(Math.PI * u);
+  });
+}
+R3.ufoBeam = ufoBeam;
+const MB_FIX = (() => { const q = /[?&]mbt=([\d.]+)/.exec(location.search); return q ? +q[1] : null; })();
+const MB = { x: wx(455), z: wz(335), tx: wx(580), tz: wz(305), CYC: 30, T0: 3.0, PER: 2.5, NT: 9 };
+const sm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+function mbBills(cy, reduced) {
+  const out = [];
+  if (reduced) { // a few still bills: three on the floor in front, two by the tree (clear of Shiv, Adan and the logo)
+    [[-2.4, 2.9, 0.4], [-1.5, 3.2, -0.7], [-0.6, 2.6, 1.1]].forEach((q) => out.push({ x: q[0], y: H_PATH + 0.02, z: q[1] - 0.6, rz: q[2], rx: -Math.PI / 2, s: 1 }));
+    out.push({ x: MB.tx + 0.9, y: 0.7, z: MB.tz + 0.9, rz: 0.4, rx: 0.2, s: 1 }, { x: MB.tx - 0.6, y: 0.2, z: MB.tz + 1.1, rz: -0.8, rx: -Math.PI / 2, s: 1 }); return out; }
+  for (let k = 0; k < MB.NT; k++) {
+    const T = MB.T0 + k * MB.PER + 1.55, age = cy - T;
+    if (age < 0 || age > 3.4) continue;
+    for (let j = 0; j < 5; j++) {
+      const r = (n) => { const v = Math.sin((k * 7 + j * 13 + n * 3.7) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      const tx = -6.2 + r(1) * 10.6, tz = -1.6 + r(2) * 5.4, fl = 1.5 + r(3) * 0.7, pk = 1.0 + r(4) * 1.3;
+      const sx = MB.x + 0.8, sy = 1.5, sz = MB.z + 0.1, u = Math.min(1, age / fl);
+      const e = 1 - (1 - u) * (1 - u) * 0.9 - 0.1 * (1 - u); // quick out, slow settle
+      let x = sx + (tx - sx) * u, z = sz + (tz - sz) * u, y = sy + (H_PATH + 0.02 - sy) * u + pk * 4 * u * (1 - u) * (1 - 0.3 * u);
+      x += Math.sin(age * 5 + j) * 0.12 * (1 - u); z += Math.cos(age * 4 + k) * 0.1 * (1 - u);
+      void e;
+      const air = age < fl, lie = age >= fl;
+      out.push({ k: k + '_' + j, x, y: lie ? H_PATH + 0.02 : y, z, rz: air ? (age * (3 + r(5) * 5)) * (j % 2 ? 1 : -1) : r(6) * 6, rx: air ? Math.sin(age * 9 + j) * 0.9 : -Math.PI / 2, s: age > fl + 2.5 ? Math.max(0, 1 - (age - fl - 2.5) / 0.4) : 1 });
+    }
+  }
+  return out;
+}
+function mbState(cy, reduced) {
+  // vis 0..1 = how "beamed in" he is; ufo {x,y,s}; beam strength; sprite name
+  const S = { vis: 1, ufo: null, beam: 0, pose: 'moneybags_idle', hop: 0 };
+  if (reduced) { S.pose = 'moneybags_grab'; return S; }
+  const ux = MB.tx + 1.1, uy = 1.5;
+  const ufoAt = (a, b, c0, c1) => { const u = sm(c0, c1, cy); return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, s: a[2] + (b[2] - a[2]) * u }; };
+  const far = [ux - 6.5, 1.3, 0.4], here = [ux, uy, 1], gone = [ux + 6.5, 1.1, 0.4];
+  if (cy < 3.0) { S.ufo = cy < 1.1 ? ufoAt(far, here, 0, 1.1) : cy < 2.3 ? { x: ux, y: uy + Math.sin(cy * 5) * 0.04, s: 1 } : ufoAt(here, gone, 2.3, 3.0); S.beam = sm(0.9, 1.3, cy) * (1 - sm(2.3, 2.7, cy)); S.vis = sm(1.2, 2.3, cy); }
+  else if (cy >= 26.2) {
+    S.ufo = cy < 27.0 ? ufoAt(far, here, 26.2, 27.0) : cy < 28.6 ? { x: ux, y: uy + Math.sin(cy * 5) * 0.04, s: 1 } : ufoAt(here, gone, 28.6, 29.5);
+    S.beam = sm(26.9, 27.2, cy) * (1 - sm(28.4, 28.7, cy)); S.vis = 1 - sm(27.2, 28.3, cy);
+  }
+  if (S.vis >= 1 && cy >= 3.0 && cy < 26.2 || (S.vis >= 1 && cy < 3.0)) {
+    if (cy >= MB.T0 && cy < 26.2) {
+      const k = Math.floor((cy - MB.T0) / MB.PER), ph = (cy - MB.T0) - k * MB.PER;
+      S.pose = ph < 0.8 ? 'moneybags_grab' : ph < 1.5 ? 'moneybags_throw_wind' : ph < 2.05 ? 'moneybags_throw' : (k % 3 === 2 ? 'moneybags_laugh' : 'moneybags_idle');
+      if (ph >= 2.05 && k % 3 === 2) S.hop = Math.abs(Math.sin((ph - 2.05) * 18)) * 0.05;
+    }
+  }
+  return S;
+}
+function drawMoneyBags(t, now) {
+  const reduced = !!R.opts.reduced;
+  const cy = MB_FIX != null ? MB_FIX : (t % MB.CYC);
+  const S = mbState(cy, reduced);
+  // the tree stands there the whole time
+  card('title', 'mtree').set(spriteE('prop_moneytree'), 2.3, false, false).at(MB.tx, 0, MB.tz, 1);
+  if (S.vis > 0.02) {
+    const sp = card('title', 'mb').set(spriteE(S.pose), 2.05, false, false).at(MB.x, S.hop + (1 - S.vis) * 0.9, MB.z, 1);
+    if (S.vis < 1) { sp.g.scale.setScalar(0.25 + 0.75 * S.vis); sp.g.rotation.y += (1 - S.vis) * Math.PI * 4; } else sp.g.scale.setScalar(1);
+    card('title', 'tagMB').set(nameTagE('MONEY BAGS', '#c8102e', '#ffffff'), 0.42, false, false).at(wx(580), 0, wz(590), 1); // same size as SHIV / ADAN, in FRONT of the goat (nearer than z 560) and Shiv so nothing covers it
+    const tg = pools.title.m.get('tagMB'); if (tg) tg.g.scale.setScalar(0.4 + 0.6 * S.vis);
+  }
+  if (S.ufo) { const u = card('title', 'ufo').set(spriteE('prop_ufo'), 0.8, false, false).at(S.ufo.x, S.ufo.y, MB.z - 0.3, 1); u.g.scale.setScalar(S.ufo.s); u.g.rotation.z = Math.sin(now * 3) * 0.05; }
+  ufoBeam((MB.x + MB.tx) / 2, MB.z - 0.3, reduced ? 0 : S.beam * (S.ufo ? 1 : 0), S.ufo ? S.ufo.y : 1.5, now, S.ufo ? S.ufo.x : null, MB.z - 0.3);
+  // swirling bills inside the beam
+  if (S.beam > 0.05) for (let i = 0; i < 6; i++) {
+    const a = now * 3 + i * 1.05, rr = 0.35 * S.beam, yy = 0.2 + ((now * 0.7 + i / 6) % 1) * 2.2;
+    const c = card('title', 'sw' + i).set(spriteE('prop_bill'), 0.26, false, false).at((MB.x + MB.tx) / 2 + Math.cos(a) * rr, yy, MB.z - 0.3 + Math.sin(a) * rr, 1);
+    c.g.rotation.z = a * 2; c.g.rotation.x = Math.sin(a * 2) * 0.8; c.g.scale.setScalar(S.beam);
+  }
+  if (S.vis > 0.98) mbBills(cy, reduced).forEach((b, i) => {
+    const c = card('title', 'bill' + (b.k || i)).set(spriteE('prop_bill'), 0.5, false, false).at(b.x, b.y, b.z, 1);
+    c.g.rotation.z = b.rz; c.g.rotation.x = b.rx; c.g.scale.setScalar(b.s);
+  });
+}
 R3.drawTitle = function (now, t, dt) {
   if (!A.ready) return;
   if (!built) build();
@@ -1262,6 +1461,7 @@ R3.drawTitle = function (now, t, dt) {
   // name tags so staff know who is who
   card('title', 'tagShiv').set(nameTagE('SHIV', '#1f5fbf', '#ffffff'), 0.42, false, false).at(wx(400), 0, wz(632), intro(0.5) * 0.2);
   card('title', 'tagAdan').set(nameTagE('ADAN', '#c8102e', '#ffffff'), 0.42, false, false).at(wx(800), 0, wz(548), intro(1.0) * 0.2);
+  drawMoneyBags(t, now);
   void sv;
   Object.keys(pools).forEach(sweep);
   updateFx(dt, null);

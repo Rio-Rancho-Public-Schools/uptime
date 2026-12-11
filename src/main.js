@@ -137,6 +137,22 @@
     }
     if (G.mode === 'hall' && params.get('nobanner') === '1') G.s.hall.levelT0 = -30; // debug: hide the level-start banner (screenshots)
     if (G.mode === 'hall' && params.get('lives')) G.s.hall.lives = Math.max(1, Math.min(3, +params.get('lives')));
+    if (G.mode === 'hall' && params.get('mbdrop') === '1' && G.s.hall.mb) G.s.hall.mb.dropT = 0.3; // debug: the UFO comes almost at once (song / voice tests)
+    // debug (Money Bags): ?mb=ufo | wind | fly | hit | cash | adan | jar  (level >= 2; Shiv stands on column 11 of the near row; hold the picture with &freeze=)
+    if (G.mode === 'hall' && params.get('mb') && G.s.hall.mb) {
+      var MQ = params.get('mb'), HM = G.s.hall, MM = HM.mb, shm = G.s.shiv; G.bot = null; HM.chaser = (MQ === 'adan') ? HM.chaser : null; shm.col = 11; shm.row = 5; shm.hop = null; shm.invT = 0; MM.dropT = 0;
+      var A0 = function () { return MM.act; };
+      function upTo(fn, maxT) { for (var q = 0; q < (maxT || 900) && !fn(); q++) S.step(G.s); }
+      if (MQ === 'adan') { HM.chaser = { x: S.cellX(30) - 200, row: 5, cool: 0, dash: null, tail: true, waitT: 0, speed: 100, dir: 1, count: 0 }; shm.col = 27; shm.row = 0; MM.dropT = 999; MM.cash.push({ id: 90, col: 30, row: 5, t: 5 }); MM.cash.push({ id: 91, col: 33, row: 5, t: 4 }); upTo(function () { return HM.chaser.count > 0.5; }, 600); }
+      else { upTo(function () { return A0() && A0().phase === (MQ === 'ufo' ? 'beam' : 'idle') && (MQ !== 'ufo' || A0().age > 1.0); });
+        if (MQ !== 'ufo') { var tFly = 0; upTo(function () { return A0() && A0().phase === 'wind'; }, 900);
+          if (MQ === 'wind') upTo(function () { return A0().wind < S.mbWind(HM.level) - 0.15; });
+          if (MQ === 'fly') upTo(function () { return MM.air.length && MM.air[0].t > 0.1; });
+          if (MQ === 'hit') upTo(function () { return shm.stunT > 0.3; });
+          if (MQ === 'cash' || MQ === 'jar') { S.queueHop(G.s, 1, 0); upTo(function () { return MM.cash.length > 0; }); if (MQ === 'jar') HM.jar = 3; for (var qq = 0; qq < 40; qq++) S.step(G.s); }
+        } }
+      HM.hintsOnce = true;
+    }
     if (G.mode === 'hall' && params.get('catch') === '1') { G.s.hall.card = S.ADAN_ASKS[0]; G.s.hall.cardT = 2.4; G.s.shiv.stunT = 0.9; G.s.shiv.hitKind = 'adan'; }
     G.state = 'play'; stateT = 0; acc = 0; hitstop = 0;
     Au.playMusic(G.mode === 'hall' ? hallMusic(G.s.hall) : 'gameplay');
@@ -280,6 +296,17 @@
         // HALL PASS
         case 'levelStart': sfx('wave_banner'); if (Au.currentMusic() !== hallMusic(s.hall)) Au.playMusic(hallMusic(s.hall)); if (e.adan) UI.bark('adan_morning', { boss: true }); break;
         case 'fixStart': sfx('ticket_tick', { vol: 0.8 }); break;
+        // MONEY BAGS (hall): the sim decides everything; this is sound, captions, floating text, his voice and the first-appearance song
+        case 'mbDrop': sfx('tower_popup'); sfx('beacon_pulse', { vol: 0.5 }); if (e.first && !(params.get('nosong') === '1')) { if (Au.playSegment && Au.playSegment('moneybags', 64, 30, hallMusic(s.hall))) UI.showCaption('NOW PLAYING: "Money Bags Baker"', 4, 1); } break;
+        case 'mbLand': sfx('buy', { vol: 0.8 }); break;
+        case 'mbWind': sfx('phone_buzz', { vol: 0.6 }); break;
+        case 'mbThrow': sfx('paper_plane'); break;
+        case 'mbWait': UI.showCaption("MONEY BAGS: I'll wait. Work order in progress.", 2.2, 0); break;
+        case 'cashHit': sfx('bonk'); if (R.float) R.float('PAPERWORK!', e.x, e.y - 70, '#d9472b', 24); break;
+        case 'cashMiss': sfx('item_drop', { vol: 0.7 }); break;
+        case 'cashPick': sfx('pickup'); sfx('buy', { vol: 0.6 }); if (e.full) sfx('stamp_closed'); if (R.float) R.float(e.label, e.x, e.y - 60, '#3c9a5f', e.full ? 24 : 22); break;
+        case 'adanCash': sfx('ticket_tick', { vol: 0.8 }); if (R.float) R.float('FREE MONEY!', e.x, e.y - 90, '#2a6fd6', 24); break;
+        case 'mbSay': UI.mbSay(e.slot); break;
         case 'fixMash': sfx('ticket_tick', { vol: 0.5, rate: 0.9 + 0.5 * e.p }); break;
         case 'zipLand': sfx('plug_in', { vol: 0.7 }); break;
         case 'zip': sfx('paper_plane', { vol: 0.9, rate: 1.3 }); sfx('page_tear', { vol: 0.5 }); break;

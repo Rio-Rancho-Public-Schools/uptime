@@ -20,7 +20,23 @@
     goatnando_head_scream: [179, 252, 0.4914, 0.8175], edit_idle: [214, 372, 0.4149, 0.9684], edit_sip: [202, 373, 0.4396, 0.9672],
     edit_cup_stack: [260, 381, 0.5169, 0.9703], cup_10shots: [126, 212, 0.4895, 0.8645], prop_laptop: [229, 162, 0.4981, 1.0205],
     prop_netswitch: [390, 162, 0.5054, 0.963], prop_patch_tangle: [142, 162, 0.5357, 0.7061], prop_sparks: [232, 162, 0.4398, 0.9743],
-    prop_mug: [189, 162, 0.3748, 0.7668]
+    prop_mug: [189, 162, 0.3748, 0.7668],
+    // Money Bags (title cameo + HALL PASS); sprite-kit/src/kit/MoneyBags.tsx, tools/post_mb.py
+    moneybags_idle: [264, 552, 0.4976, 0.9621],
+    moneybags_grab: [381, 556, 0.4069, 0.9599],
+    moneybags_throw_wind: [357, 554, 0.4293, 0.9523],
+    moneybags_throw: [620, 556, 0.2416, 0.9536],
+    moneybags_laugh: [242, 554, 0.5899, 0.9571],
+    moneybags_panic: [448, 628, 0.5515, 0.9643],
+    moneybags_head_m0: [211, 252, 0.4911, 1.0224],
+    moneybags_head_m1: [211, 252, 0.4911, 1.0224],
+    moneybags_head_m2: [211, 252, 0.4911, 1.0224],
+    moneybags_head_m3: [211, 252, 0.4911, 1.0224],
+    prop_moneytree: [297, 432, 0.491, 0.9316],
+    prop_bill: [98, 57, 0.5038, 0.8947],
+    prop_cashwad: [139, 92, 0.4954, 0.9491],
+    prop_ufo: [444, 182, 0.4995, 0.9442],
+    prop_gold_po: [127, 162, 0.4942, 0.9459]
   };
   // HOLIDAY switch: ONE flag. true = Shiv wears the baked Santa hat everywhere (the shiv_*_santa.png files, made by
   // tools/make_santa.py); false = the original sprites. ?holiday=0 / ?holiday=1 overrides it for testing. Turn off in January.

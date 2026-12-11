@@ -66,15 +66,36 @@
     var dur = U.Audio.voice(entry, rate);
     if (showCaption(b[0] + ': ' + ((key !== 'goat_name' && entry && entry.text) || b[1]), dur + 0.4, boss ? 2 : 1) && key.indexOf('adan_') === 0) UI.adanTalkT = dur || Math.max(1.2, b[1].length * 0.06);
   };
+  // Money Bags' spoken lines (assets/vo/vo.json ids; the files may be re-recorded under the same names). The sim decides WHEN
+  // (event mbSay, at most one per 7 s) and which slot; this picks the next line in the slot (no repeats until all were used),
+  // plays it through the VO bus with the music ducked, and shows it as a caption. Never talks over itself.
+  var MB_SLOTS = { appear: ['mb_v1_laptop_cash', 'mb_v2_spend_budget', 'mb_v3_found_budget'], wind: ['mb_v5_no_po', 'mb_v6_approved'], throw: ['mb_v7_toner', 'mb_v8_cyber_dollar'],
+    hit: ['mb_v9_funded', 'mb_v10_waste_properly'], miss: ['mb_v11_dodged', 'mb_v12_receipt'], adan: ['mb_v14_not_gift_card', 'mb_v15_funding_adan'], exit: ['mb_v16_under_budget'], next: ['mb_v17_next_wing'] };
+  var mbUsed = {}, mbBusyUntil = 0;
+  UI.MB_SLOTS = MB_SLOTS;
+  UI.mbSay = function (slot, force) {
+    var ids = MB_SLOTS[slot]; if (!ids) return null;
+    if (slot === 'appear' && UI.settings.winter) ids = ids.concat(['mb_v4_winter_break']);
+    if (clock < mbBusyUntil && !force) return null;
+    var used = mbUsed[slot] = mbUsed[slot] || [], fresh = ids.filter(function (i) { return used.indexOf(i) < 0; });
+    if (!fresh.length) { used.length = 0; fresh = ids; }
+    var id = fresh[Math.floor(Math.random() * fresh.length)]; used.push(id);
+    var entry = U.Audio.findVO(id, ''), dur = entry ? U.Audio.voice(entry) : 0, txt = entry && entry.text;
+    if (!txt) return null;
+    mbBusyUntil = clock + Math.max(dur, 2.5) + 0.3; UI.mbTalkT = Math.max(dur, 2.5);
+    showCaption('MONEY BAGS: ' + txt, dur + 0.6, 2);
+    return id;
+  };
   UI.sound = function (label) { lastAny = clock; showCaption(label, 1.5, 0); };
   UI.lesson = function (line) { showCaption('LESSON: ' + line, 3.5, 3); };
 
   UI.update = function (dt) {
     clock += dt;
     if (UI.adanTalkT > 0) UI.adanTalkT -= dt;
+    if (UI.mbTalkT > 0) UI.mbTalkT -= dt;
     if (capT > 0) { capT -= dt; if (capT <= 0) { capQ = null; UI.caption = null; } }
   };
-  UI.resetCaptions = function () { capQ = null; capT = 0; UI.caption = null; barkFree = 0; };
+  UI.resetCaptions = function () { mbBusyUntil = 0; capQ = null; capT = 0; UI.caption = null; barkFree = 0; };
 
   UI.tutorial = function (s) {
     // HALL PASS level 1: the one-time cable-hook tip on the same tip line (after the level banner, until he uses the hook or ~12 s pass)

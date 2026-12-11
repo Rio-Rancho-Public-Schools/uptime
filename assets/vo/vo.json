@@ -294,5 +294,165 @@
   "file": "goat_name.mp3",
   "dur": 1.149,
   "when": "Title screen as he trots in; when a run begins; on the win screen (three uses)"
+ },
+ {
+  "id": "mb_v1_laptop_cash",
+  "speaker": "Money Bags",
+  "text": "Shiv! Do you need a new laptop? Here. Have the cash instead!",
+  "file": "mb_v1_laptop_cash.mp3",
+  "dur": 4.545,
+  "when": "appear (pop-up)"
+ },
+ {
+  "id": "mb_v2_spend_budget",
+  "speaker": "Money Bags",
+  "text": "Good news! I'm spending the entire budget on stopping you.",
+  "file": "mb_v2_spend_budget.mp3",
+  "dur": 4.284,
+  "when": "appear"
+ },
+ {
+  "id": "mb_v3_found_budget",
+  "speaker": "Money Bags",
+  "text": "I found the budget. It was in this tree the whole time.",
+  "file": "mb_v3_found_budget.mp3",
+  "dur": 3.527,
+  "when": "appear"
+ },
+ {
+  "id": "mb_v4_winter_break",
+  "speaker": "Money Bags",
+  "text": "Happy Winter Break! The money tree is fully funded. Your tickets are not.",
+  "file": "mb_v4_winter_break.mp3",
+  "dur": 5.59,
+  "when": "appear (holiday build)"
+ },
+ {
+  "id": "mb_v5_no_po",
+  "speaker": "Money Bags",
+  "text": "No purchase order needed. Catch!",
+  "file": "mb_v5_no_po.mp3",
+  "dur": 2.351,
+  "when": "wind-up"
+ },
+ {
+  "id": "mb_v6_approved",
+  "speaker": "Money Bags",
+  "text": "Approved! Approved! All of it, approved!",
+  "file": "mb_v6_approved.mp3",
+  "dur": 3.527,
+  "when": "wind-up"
+ },
+ {
+  "id": "mb_v7_toner",
+  "speaker": "Money Bags",
+  "text": "There goes the toner budget!",
+  "file": "mb_v7_toner.mp3",
+  "dur": 1.959,
+  "when": "throw (release)"
+ },
+ {
+  "id": "mb_v8_cyber_dollar",
+  "speaker": "Money Bags",
+  "text": "From now on, the whole budget goes to cyber security. Starting with this dollar!",
+  "file": "mb_v8_cyber_dollar.mp3",
+  "dur": 5.512,
+  "when": "throw"
+ },
+ {
+  "id": "mb_v9_funded",
+  "speaker": "Money Bags",
+  "text": "Ha! You've been funded. Now fill out the paperwork.",
+  "file": "mb_v9_funded.mp3",
+  "dur": 3.683,
+  "when": "hit lands"
+ },
+ {
+  "id": "mb_v10_waste_properly",
+  "speaker": "Money Bags",
+  "text": "You're wasting money fixing all these tickets! Let me waste it properly.",
+  "file": "mb_v10_waste_properly.mp3",
+  "dur": 4.859,
+  "when": "hit lands"
+ },
+ {
+  "id": "mb_v11_dodged",
+  "speaker": "Money Bags",
+  "text": "You dodged it? That is coming out of next year's budget!",
+  "file": "mb_v11_dodged.mp3",
+  "dur": 3.866,
+  "when": "miss"
+ },
+ {
+  "id": "mb_v12_receipt",
+  "speaker": "Money Bags",
+  "text": "I'm going to need that back. With a receipt.",
+  "file": "mb_v12_receipt.mp3",
+  "dur": 2.9,
+  "when": "miss"
+ },
+ {
+  "id": "mb_v13_signed_po",
+  "speaker": "Money Bags",
+  "text": "Wait. Not that one. That one was actually signed!",
+  "file": "mb_v13_signed_po.mp3",
+  "dur": 3.5,
+  "when": "golden PO thrown"
+ },
+ {
+  "id": "mb_v14_not_gift_card",
+  "speaker": "Money Bags",
+  "text": "Adan! That is not a gift card. Put it back.",
+  "file": "mb_v14_not_gift_card.mp3",
+  "dur": 3.944,
+  "when": "Adan grabs cash"
+ },
+ {
+  "id": "mb_v15_funding_adan",
+  "speaker": "Money Bags",
+  "text": "Wonderful. Now I'm funding Adan.",
+  "file": "mb_v15_funding_adan.mp3",
+  "dur": 2.952,
+  "when": "Adan grabs cash"
+ },
+ {
+  "id": "mb_v16_under_budget",
+  "speaker": "Money Bags",
+  "text": "You fixed everything? Under budget? Unbelievable.",
+  "file": "mb_v16_under_budget.mp3",
+  "dur": 4.18,
+  "when": "end of level (exit opens)"
+ },
+ {
+  "id": "mb_v17_next_wing",
+  "speaker": "Money Bags",
+  "text": "Fine. Next wing. I have more trees.",
+  "file": "mb_v17_next_wing.mp3",
+  "dur": 3.109,
+  "when": "end of level (wing card)"
+ },
+ {
+  "id": "mb_v18_arena",
+  "speaker": "Money Bags",
+  "text": "The next wing is not in the budget. I checked. Twice.",
+  "file": "mb_v18_arena.mp3",
+  "dur": 4.232,
+  "when": "set-piece: arena entered"
+ },
+ {
+  "id": "mb_v19_fiscal_year",
+  "speaker": "Money Bags",
+  "text": "The fiscal year ends in ten seconds. Use it or lose it!",
+  "file": "mb_v19_fiscal_year.mp3",
+  "dur": 4.206,
+  "when": "set-piece: clock runs out"
+ },
+ {
+  "id": "mb_v20_po_approved",
+  "speaker": "Money Bags",
+  "text": "Purchase order approved. I cannot believe I just signed that.",
+  "file": "mb_v20_po_approved.mp3",
+  "dur": 4.571,
+  "when": "set-piece: win"
  }
 ]
