@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14284f">
+<title>Happy Winter Break from IT</title>
+<link rel="icon" href="../assets/sprites/shiv_head_m0_santa.png">
+<link rel="stylesheet" href="card.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="lights" id="lights" aria-hidden="true">
+  <svg viewBox="0 0 100 64" preserveAspectRatio="none"><path d="M0,6 Q50,58 100,6" fill="none" stroke="#0b1226" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+</div>
+
+<button type="button" class="mute" id="mute" aria-pressed="false" aria-label="Sound is on. Press to mute.">SOUND ON</button>
+
+<!-- CLOSED: the wrapped present -->
+<button type="button" class="present" id="present" aria-expanded="false" aria-label="Open your holiday card from IT">
+  <span class="p-bow"><i class="l"></i><i class="r"></i></span>
+  <span class="p-lid"><i class="rib"></i></span>
+  <span class="p-box"><i class="rib"></i></span>
+  <span class="p-hint">Tap to open</span>
+</button>
+
+<!-- OPEN: the pop-up scene -->
+<main class="stage" id="stage">
+  <div class="hill" aria-hidden="true"></div>
+
+  <h1 class="at pop title" id="title" tabindex="-1" style="--d:.05s">HAPPY WINTER BREAK</h1>
+  <p class="at pop from" style="--d:.15s"><span>from IT</span></p>
+
+  <div class="at pop char adan" style="--d:.2s">
+    <div class="mover">
+      <img class="sp-main" src="../assets/sprites/adan_boss_click.png" alt="Adan holding a laptop that says CLICK">
+      <img class="sp-alt" src="../assets/sprites/adan_boss_laugh.png" alt="" aria-hidden="true">
+    </div>
+  </div>
+
+  <div class="at pop char shiv" style="--d:.3s">
+    <div class="mover">
+      <img class="sp-main" src="../assets/sprites/shiv_idle_santa.png" alt="Shiv in a Santa hat">
+      <img class="sp-alt" src="../assets/sprites/shiv_stunned_santa.png" alt="" aria-hidden="true">
+    </div>
+  </div>
+  <div class="at bubble" aria-hidden="true">ADAN, NO!</div>
+
+  <button type="button" class="at pop gift sus g1" data-i="0" aria-pressed="false" style="--d:.4s;--c:#c8102e;--c2:#e0233f" aria-label="Suspicious gift tagged OPEN_ME.exe. Adan wants to open it.">
+    <span class="tag">OPEN_ME.exe</span><span class="box"></span></button>
+  <button type="button" class="at pop gift sus g2" data-i="1" aria-pressed="false" style="--d:.45s;--c:#1f9d55;--c2:#2dbb6b" aria-label="Suspicious gift tagged FREE GIFT CARD. Adan wants to open it.">
+    <span class="tag">FREE GIFT CARD</span><span class="box"></span></button>
+  <button type="button" class="at pop gift sus g3" data-i="2" aria-pressed="false" style="--d:.5s;--c:#2f66d0;--c2:#4a81ea" aria-label="Suspicious gift tagged totally_not_a_virus.zip. Adan wants to open it.">
+    <span class="tag">totally_not_<wbr>a_virus.zip</span><span class="box"></span></button>
+
+  <a class="at pop gift real g4" href="../" style="--d:.55s;--c:#7b2fd0;--c2:#9449ee" aria-label="Play DON'T BE ADAN: UPTIME, the staff game">
+    <span class="tag">PLAY UPTIME</span><span class="box"></span></a>
+  <a class="at pop cta" href="../" style="--d:.6s">PLAY UPTIME</a>
+</main>
+
+<p class="foot">Adan and Shiv are caricatures of RRPS IT staff, used with their OK.</p>
+<div class="sr-only" id="status" role="status" aria-live="polite"></div>
+<noscript><p class="ns"><a href="../">Play DON'T BE ADAN: UPTIME</a></p></noscript>
+<script src="card.js"></script>
+</body>
+</html>
