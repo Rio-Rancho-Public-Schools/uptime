@@ -158,6 +158,12 @@
   HALL.MB_CUT_FROM = 9; HALL.MB_CUT_WIND = 1.2; HALL.MB_CUT_SPAN = 8; // budget cut: clears 8 columns each side of Shiv in the lane next to his row
   HALL.MB_MEET_COL = 46; HALL.MB_MEET_ZONE = [38, 51]; HALL.MB_MEET_EVERY = 3.4; HALL.MB_MEET_FIRST = 2.0; HALL.MB_MEET_WIND = 1.0; HALL.MB_MEET_FLIGHT = 0.6; // BUDGET SEASON (levels 8, 13, 18..)
   HALL.MB_MEET_SIGS = 3; HALL.MB_MEET_PITY = 2; HALL.MB_MEET_MAX = 40; HALL.MB_MEET_BONUS = 1000; HALL.MB_MEET_CATCH = 300; HALL.MB_MEET_LATE = 100; HALL.MB_MEET_CLEAN = 500; HALL.MB_TREE_PTS = 50;
+  // phase 3: two throw types, moving between trees, AUDIT MODE
+  HALL.MB_FINE = 50; HALL.MB_PROPS = ['calc', 'stapler', 'binder', 'denied']; // HURT throws: office stuff, red ring + "!", a hit = soft stun + a small fine, nothing left behind
+  HALL.MB_HURT_FAN_ODDS = 0.35; HALL.MB_CUT_ODDS = 0.12; HALL.MB_MONEY_OFF = 2; // money throws land 2 columns ahead of Shiv (never on a hurt ring)
+  HALL.MB_MOVE_MIN = 8; HALL.MB_MOVE_MAX = 12; HALL.MB_MOVE_NEAR = 6; HALL.MB_SHUFFLE = 1.4; HALL.MB_HOP = 1.6; HALL.MB_MOVE_SETTLE = 1.0; // relocation: <= 6 columns = comic shuffle, else a UFO hop
+  HALL.MB_AUDIT_FROM = 12; HALL.MB_AUDIT_AFTER = 2; HALL.MB_AUDIT_MAX = 20; HALL.MB_AUDIT_BEAM = 1.4; HALL.MB_AUDIT_EVERY_MIN = 2.5; HALL.MB_AUDIT_EVERY_MAX = 3.0;
+  HALL.MB_AUDIT_FIRST = 2.2; HALL.MB_AUDIT_COOL = 2.5; HALL.MB_AUDIT_SPEED = 0.8; HALL.MB_BUMP = 1.0; HALL.MB_BUMP_CD = 10;
   HALL.MB_VOICE_GAP = 7;                                     // at most one spoken line per 7 s
   var HALL_DOORS = [3, 5, 8, 11, 14, 16]; // not the edge columns: traffic enters there
   // side-scroll (phase hallpass-scroll): each level is one WING of the school, WING_COLS columns long (52 = 2.6 screens of
@@ -415,6 +421,7 @@
     var sx = shivX(s), sr = shivRowNow(s), safe = sr === 0 || sr === 5;
     function roll(toward, v) { var dx = toward - C.x; if (Math.abs(dx) > 1) C.dir = dx > 0 ? 1 : -1; C.x += Math.max(-v * dt, Math.min(v * dt, dx)); }
     if (C.dash) { C.dash.t += dt; if (C.dash.t >= 4 * HALL.DASH_ROW) { C.row = C.dash.to; C.dash = null; } return; }
+    if (C.bump > 0) { C.bump -= dt; return; } // bumped into Money Bags (AUDIT MODE gag)
     if (C.count > 0) { C.count -= dt; if (C.count <= 0) { C.count = 0; C.cool = 1.5; } return; } // counting free money: he does not chase or catch
     if (C.cool <= 0 && H.mb && H.mb.cash.length) { // FREE MONEY: floor cash on his row within MB_ADAN_PULL px beats chasing Shiv
       var pick = null, pd = 1e9, ci;
@@ -522,7 +529,11 @@
   function mbEligible(lv) { return lv >= HALL.MB_FROM && lv % 5 !== 0 && !isBossLevel(lv) && !isBudgetLevel(lv); }
   function mbWind(lv) { return Math.max(HALL.MB_WIND_MIN, HALL.MB_WIND - HALL.MB_WIND_STEP * (lv - 2)); }
   function mbEvery(lv) { return Math.max(HALL.MB_EVERY_MIN, HALL.MB_EVERY - HALL.MB_EVERY_STEP * (lv - 2)); }
-  function mbPlan(lv) { return lv <= 4 ? { apps: 2, throws: 2 } : lv <= 9 ? { apps: 3, throws: 3 } : { apps: 4, throws: 3 }; }
+  function mbPlan(lv) { return lv <= 4 ? { apps: 2, throws: 3 } : lv <= 9 ? { apps: 3, throws: 4 } : { apps: 4, throws: 4 }; }
+  // share of HURT throws among the non-golden, non-cut throws: 50 % on levels 2-5, then 55 / 60 / 65 / 70 % (the rest is money)
+  function mbHurtP(lv) { return lv <= 5 ? 0.5 : lv <= 8 ? 0.55 : lv <= 11 ? 0.6 : lv <= 14 ? 0.65 : 0.7; }
+  function auditOK(lv) { return lv >= HALL.MB_AUDIT_FROM && mbEligible(lv); } // never levels < 12, 5/10/15/20.., the boss wing, BUDGET SEASON
+  function mbProp(s, M) { return HALL.MB_PROPS[Math.floor(mbRand(M) * HALL.MB_PROPS.length)]; }
   function meetWind(lv) { return Math.max(0.8, HALL.MB_MEET_WIND - 0.02 * (lv - 8)); }
   function mbRand(M) {
     var t = (M.rng = (M.rng + 0x6D2B79F5) | 0);
@@ -537,7 +548,7 @@
     if (isBossLevel(lv)) return null;
     var el = mbEligible(lv), bud = isBudgetLevel(lv), M = { eligible: el, meeting: lv % 5 === 0, budget: bud, trees: HALL.MB_TREES.slice(), plan: el ? mbPlan(lv) : { apps: 0, throws: 0 },
       laughT: 0, panicT: 0, rng: ((s.seed * 2654435761 + lv * 1013904223) >>> 0) || 1, apps: 0, dropT: 0, act: null, air: [], marks: [], cash: [], nid: 1, voiceT: 0, pend: null, appeared: false, lastCol: -1,
-      goldThrown: false, cut: null, stats: { throws: 0, hits: 0, dodges: 0, pocketed: 0, adanBait: 0, golds: 0, cuts: 0 },
+      goldThrown: false, cut: null, audit: null, auditDone: false, auditPend: false, auditN: 0, stats: { throws: 0, hits: 0, dodges: 0, pocketed: 0, adanBait: 0, golds: 0, cuts: 0, money: 0, hurt: 0, fines: 0, moves: 0, bumps: 0 },
       meet: bud ? { armed: false, entered: false, won: false, t: 0, nextT: HALL.MB_MEET_FIRST, wind: 0, spec: null, sigs: 0, missRun: 0, onFly: 0, hits: 0, said19: false, left: HALL.MB_MEET_MAX } : null };
     M.dropT = HALL.MB_DROP_MIN + (HALL.MB_DROP_MAX - HALL.MB_DROP_MIN) * mbRand(M);
     return M;
@@ -545,6 +556,7 @@
   // is he on screen right now (landed, not beaming away), or is the set-piece tree in view? Voice lines need it.
   function mbVisibleNow(s) {
     var M = s.hall.mb, A = M && M.act;
+    if (M && M.audit) return M.audit.phase === 'chase' && mbInView(s, M.audit.x, 0);
     if (A) return A.phase !== 'beam' && A.phase !== 'leave' && mbInView(s, cellX(A.col), 0);
     if (M && M.meet) return mbInView(s, cellX(HALL.MB_MEET_COL), 0);
     return false;
@@ -558,18 +570,21 @@
     M.voiceT = HALL.MB_VOICE_GAP; ev(s, 'mbSay', { slot: slot }); return true;
   }
   function mbPend(s, slot, t) { var M = s.hall.mb; if (M && !M.pend) M.pend = { slot: slot, t: t }; }
-  function mbClear(s) { var M = s.hall.mb; if (!M) return; if (M.act) ev(s, 'mbLeave', { col: M.act.col, x: cellX(M.act.col), instant: true }); M.act = null; M.air = []; M.marks = []; M.cash = []; M.cut = null; }
+  function mbClear(s) { var M = s.hall.mb; if (!M) return; if (M.act) ev(s, 'mbLeave', { col: M.act.col, x: cellX(M.act.col), instant: true }); if (M.audit) ev(s, 'mbLeave', { col: -1, x: M.audit.x, instant: true });
+    M.act = null; M.audit = null; M.auditPend = false; M.air = []; M.marks = []; M.cash = []; M.cut = null; }
   function mbHit(s, b) {
     var H = s.hall, M = H.mb, sh = s.shiv, sq = bossShivSquare(s);
     sh.hop = null; sh.queued = null; sh.route = []; sh.col = sq.col; sh.row = sq.row;
     var st = s.relaxed ? 0.6 : HALL.MB_STUN;
     sh.stunT = st; sh.invT = st + 0.5; sh.soft = true; sh.hitKind = 'cash'; sh.crossClean = false;
-    sh.bubble = ['Ow. Funded.', 'Sign here. And here.', 'Is this taxable?'][M.stats.hits % 3];
+    var fine = Math.min(HALL.MB_FINE, s.score), pr = b && b.prop;
+    sh.bubble = pr === 'audit' ? 'AUDITED!' : pr === 'calc' ? 'Ow. Math.' : pr === 'stapler' ? 'Stapled.' : pr === 'binder' ? 'Budget binder!' : pr === 'denied' ? 'DENIED. Ow.' : 'Ow. Funded.';
+    if (fine > 0) addScore(s, -fine); M.stats.fines++;
     var before = H.fixT > 0 ? 1 - H.fixT / H.fixTotal : 0;
     if (H.fixT > 0) H.fixT = H.fixTotal * (1 - before * HALL.MB_KNOCK);
     H.streak = 0; H.levelHits++; M.stats.hits++; if (M.meet) M.meet.hits++;
     M.laughT = 1.4;
-    ev(s, 'cashHit', { x: cellX(sq.col), y: ROW_Y[sq.row], col: sq.col, row: sq.row, stun: st });
+    ev(s, 'cashHit', { x: cellX(sq.col), y: ROW_Y[sq.row], col: sq.col, row: sq.row, stun: st, fine: fine, prop: pr || null });
     mbSay(s, 'hit');
   }
   function mbCollect(s, c) {
@@ -617,16 +632,15 @@
       ev(s, 'poMiss', { x: cellX(b.col), y: ROW_Y[b.row], col: b.col, row: b.row });
       return;
     }
-    for (k = 0; k < b.sqs.length; k++) if (!sq.zip && sq.col === b.sqs[k].col && sq.row === b.sqs[k].row && sh.invT <= 0 && sh.stunT <= 0) hitI = k;
-    if (hitI >= 0) mbHit(s, b);
-    var onSq = false;
-    for (k = 0; k < b.sqs.length; k++) {
-      var q = b.sqs[k]; if (q.col === sq.col && q.row === sq.row && !sq.zip) onSq = true;
-      if (k === hitI) continue;
-      M.cash.push({ id: b.id + '.' + k, col: q.col, row: q.row, t: HALL.MB_CASH_LIFE });
-      ev(s, 'cashMiss', { x: cellX(q.col), y: ROW_Y[q.row], col: q.col, row: q.row });
+    if (b.kind === 'bill') { // MONEY: never hurts. It lands as floor cash on the ringed square (standing on it pockets it)
+      for (k = 0; k < b.sqs.length; k++) { var q0 = b.sqs[k]; M.cash.push({ id: b.id + '.' + k, col: q0.col, row: q0.row, t: HALL.MB_CASH_LIFE }); ev(s, 'cashMiss', { x: cellX(q0.col), y: ROW_Y[q0.row], col: q0.col, row: q0.row }); }
+      M.stats.money++; return;
     }
-    if (hitI < 0) { if (!onSq) M.stats.dodges++; mbSay(s, 'miss'); }
+    // HURT (office stuff): a hit = soft stun + fine, leaves nothing behind; a hop away dodges
+    for (k = 0; k < b.sqs.length; k++) if (!sq.zip && sq.col === b.sqs[k].col && sq.row === b.sqs[k].row && sh.invT <= 0 && sh.stunT <= 0) hitI = k;
+    M.stats.hurt++;
+    if (hitI >= 0) mbHit(s, b);
+    else { M.stats.dodges++; for (k = 0; k < b.sqs.length; k++) ev(s, 'hurtMiss', { x: cellX(b.sqs[k].col), y: ROW_Y[b.sqs[k].row], col: b.sqs[k].col, row: b.sqs[k].row, prop: b.prop }); mbSay(s, 'miss'); }
   }
   function mbPickTree(s, M) { // a tree INSIDE the camera view, 3..8 columns from Shiv, ahead of him when possible; none there -> plant one (col % 3 === 1)
     var sh = s.shiv, v = mbView(s), k, col, d, cand = [], ahead;
@@ -642,16 +656,15 @@
     return cand[Math.floor(mbRand(M) * cand.length)];
   }
   function mbPickKind(s, A) {
-    var H = s.hall, M = H.mb, lv = H.level, thrown = A.thrown || 0;
+    var H = s.hall, M = H.mb, lv = H.level;
     if (M.forceKind) return M.forceKind; // debug (?mb=gold|fan|cut)
-    if (thrown === 0) return 'bill'; // the first throw of every appearance is the plain toss the player already knows
     if (lv >= HALL.MB_GOLD_FROM && !A.usedGold) {
       var force = !M.goldThrown && M.apps >= Math.min(1, M.plan.apps - 1);
       if (force || mbRand(M) < HALL.MB_GOLD_ODDS) { A.usedGold = true; M.goldThrown = true; return 'gold'; }
     }
-    var r = mbRand(M);
-    if (lv >= HALL.MB_FAN_FROM && r < (lv >= 9 ? 0.25 : 0.30)) return 'fan';
-    if (lv >= HALL.MB_CUT_FROM && !A.usedCut && r >= 0.25 && r < (lv >= 11 ? 0.40 : 0.45)) { A.usedCut = true; return 'cut'; }
+    if (H.mbWinds === 0) return 'bill'; // the very first throw of a run is money: the player learns to grab before he learns to dodge
+    if (lv >= HALL.MB_CUT_FROM && !A.usedCut && mbRand(M) < HALL.MB_CUT_ODDS) { A.usedCut = true; return 'cut'; }
+    if (mbRand(M) < mbHurtP(lv)) return lv >= HALL.MB_FAN_FROM && mbRand(M) < HALL.MB_HURT_FAN_ODDS ? 'fan' : 'hurt';
     return 'bill';
   }
   function mbStartCut(s, t0, dur) { // the lane next to Shiv's row gets the cut marker; at t0 + dur the hazards in the stretch are removed
@@ -664,8 +677,9 @@
   function hallHint(s) {
     var H = s && s.hall; if (!H || !H.mb || s.over || H.phase !== 'run') return null;
     var gold = H.mb.marks.some(function (m) { return m.kind === 'gold'; });
+    if (H.mb.audit && H.mb.audit.phase === 'chase' && H.mb.auditN <= 2) return { id: 'mb-audit', text: 'AUDIT! Keep moving. Cross the lanes to shake him.' };
     if (gold && H.mbGolds <= 3) return { id: 'mb-gold', text: 'Gold star: stand still ON it to catch the PO!' };
-    if (H.mb.marks.length && H.mbWinds <= 2) return { id: 'mb-ring', text: 'Money Bags! Hop off the red $ ring' };
+    if (H.mb.marks.length && H.mbWinds <= 2) return { id: 'mb-ring', text: 'Red ring: dodge it!  Green $: grab it!' };
     if (H.mb.cash.length && H.mbPocketTot === 0) return { id: 'mb-cash', text: 'Grab the dropped cash!' };
     return null;
   }
@@ -693,12 +707,12 @@
     if (Z.missRun >= HALL.MB_MEET_PITY) spec.push({ kind: 'gold', col: sh.col, row: sh.row }); // pity: handed to him, no red rings at all
     else {
       spec.push({ kind: 'gold', col: gc, row: sh.row });
-      if (gc !== sh.col) spec.push({ kind: 'bill', col: sh.col, row: sh.row });
-      if (k === 1 || lv >= 18) { var rc = Math.max(1, Math.min(50, sh.col - dir * 2)); if (rc !== gc && rc !== sh.col) spec.push({ kind: 'bill', col: rc, row: sh.row }); }
+      if (gc !== sh.col) spec.push({ kind: 'hurt', col: sh.col, row: sh.row });
+      if (k === 1 || lv >= 18) { var rc = Math.max(1, Math.min(50, sh.col - dir * 2)); if (rc !== gc && rc !== sh.col) spec.push({ kind: 'hurt', col: rc, row: sh.row }); }
       if (k >= 2 && lv >= 13) cut = true;
     }
     Z.wind = meetWind(lv); Z.spec = spec; Z.nextT = HALL.MB_MEET_EVERY * (s.relaxed ? 1.3 : 1);
-    spec.forEach(function (q) { q.id = M.nid++; M.marks.push({ id: q.id, col: q.col, row: q.row, kind: q.kind, t0: s.t, dur: Z.wind + HALL.MB_MEET_FLIGHT }); if (q.kind === 'gold') H.mbGolds++; });
+    spec.forEach(function (q) { q.id = M.nid++; q.prop = mbProp(s, M); M.marks.push({ id: q.id, col: q.col, row: q.row, kind: q.kind, prop: q.prop, t0: s.t, dur: Z.wind + HALL.MB_MEET_FLIGHT }); if (q.kind === 'gold') H.mbGolds++; });
     if (cut) mbStartCut(s, s.t, 1.2);
     H.mbWinds++;
     ev(s, 'mbWind', { kind: 'meet', x: cellX(HALL.MB_MEET_COL), tx: cellX(spec[0].col), row: spec[0].row, col: spec[0].col, wind: Z.wind, flight: HALL.MB_MEET_FLIGHT, sqs: spec.map(function (q) { return { col: q.col, row: q.row, kind: q.kind }; }) });
@@ -713,10 +727,67 @@
     Z.nextT -= dt;
     if (Z.wind > 0) {
       Z.wind -= dt;
-      if (Z.wind <= 0) { Z.wind = 0; Z.spec.forEach(function (q) { M.air.push({ id: q.id, t: 0, dur: HALL.MB_MEET_FLIGHT, kind: q.kind, sqs: [{ col: q.col, row: q.row }], col: q.col, row: q.row, from: HALL.MB_MEET_COL }); }); ev(s, 'mbThrow', { x: cellX(HALL.MB_MEET_COL), kind: 'meet', dur: HALL.MB_MEET_FLIGHT }); }
+      if (Z.wind <= 0) { Z.wind = 0; Z.spec.forEach(function (q) { M.air.push({ id: q.id, t: 0, dur: HALL.MB_MEET_FLIGHT, kind: q.kind, prop: q.prop, sqs: [{ col: q.col, row: q.row }], col: q.col, row: q.row, from: HALL.MB_MEET_COL }); }); ev(s, 'mbThrow', { x: cellX(HALL.MB_MEET_COL), kind: 'meet', dur: HALL.MB_MEET_FLIGHT }); }
       return;
     }
     if (Z.nextT <= 0 && !M.air.length && !sh.hop && (sh.row === 0 || sh.row === 5) && sh.stunT <= 0 && sh.invT <= 0 && inZone) mbStartVolley(s);
+  }
+  // ---- AUDIT MODE (level 12+, never on rush / boss / BUDGET SEASON wings): after Shiv fixes 2 tickets he chases Shiv on foot along the safe rows
+  // like Adan's chair (same dash rule: he only crosses when all four lanes are clear, so crossing the traffic or the cable hook shakes him), throwing
+  // only HURT items (red rings, every 2.5-3 s). A catch or hit = a fine + the soft stun, never a cup. He gives up after MB_AUDIT_MAX s and is beamed out.
+  function auditTry(s) {
+    var H = s.hall, M = H.mb, sh = s.shiv, sr = shivRowNow(s), safe = sr === 0 || sr === 5;
+    if (H.phase !== 'run') { M.auditPend = false; M.auditDone = true; return; }
+    if (H.fixT > 0 || sh.stunT > 0 || sh.hop || !safe) return;
+    var dir = -(sh.face || 1), col = sh.col + dir * 6, k;
+    for (k = 0; k < 2 && !(col >= 1 && col <= bc(s) - 2 && mbInView(s, cellX(col), 60)); k++) { dir = -dir; col = sh.col + dir * 6; }
+    if (!(col >= 1 && col <= bc(s) - 2 && mbInView(s, cellX(col), 60))) return;
+    M.auditPend = false; M.auditN++;
+    M.audit = { phase: 'beam', age: 0, leaveT: 0, x: cellX(col), row: sr, dir: -dir, dash: null, waitT: 0, cool: 0, bump: 0, bumpCd: 2, t: 0, throwT: HALL.MB_AUDIT_FIRST, wind: 0, tgt: null, prop: null, speed: Math.min(130, (70 + 8 * (H.level - 2)) * HALL.MB_AUDIT_SPEED + 20), throws: 0, catches: 0 };
+    M.appeared = true; H.mbSeen = true;
+    ev(s, 'mbAudit', { x: M.audit.x, col: col, row: sr, level: H.level, dur: HALL.MB_AUDIT_BEAM, text: "You've spent too much fixing tickets! AUDIT!" });
+  }
+  function updateAudit(s, dt) {
+    var H = s.hall, M = H.mb, Q = M.audit, sh = s.shiv, sx = shivX(s), sr = shivRowNow(s), safe = sr === 0 || sr === 5, C = H.chaser;
+    function roll(toward, v) { var dx = toward - Q.x; if (Math.abs(dx) > 1) Q.dir = dx > 0 ? 1 : -1; Q.x += Math.max(-v * dt, Math.min(v * dt, dx)); }
+    function leave() { Q.phase = 'leave'; Q.leaveT = 0; Q.dash = null; Q.wind = 0; M.marks = M.marks.filter(function (m) { return M.air.some(function (a) { return a.id === m.id; }); }); ev(s, 'mbLeave', { col: -1, x: Q.x, audit: true }); }
+    if (Q.phase === 'beam') { Q.age += dt; if (Q.age >= HALL.MB_AUDIT_BEAM) { Q.phase = 'chase'; Q.t = 0; ev(s, 'mbLand', { col: -1, x: Q.x, first: false, audit: true, level: H.level, inView: true }); } return; }
+    if (Q.phase === 'leave') { Q.leaveT += dt; if (Q.leaveT >= HALL.MB_LEAVE_ANIM) { M.audit = null; M.auditDone = true; M.auditPend = false; } return; }
+    Q.t += dt;
+    if (Q.t >= HALL.MB_AUDIT_MAX || H.phase !== 'run' && H.phase !== 'exit') { leave(); return; }
+    if (Q.cool > 0) Q.cool -= dt; if (Q.bumpCd > 0) Q.bumpCd -= dt;
+    if (Q.dash) { Q.dash.t += dt; if (Q.dash.t >= 4 * HALL.DASH_ROW) { Q.row = Q.dash.to; Q.dash = null; } return; }
+    if (Q.bump > 0) { Q.bump -= dt; return; }
+    if (Q.wind > 0) { // he stops to throw: the ring is already on the floor
+      Q.wind -= dt;
+      if (Q.wind <= 0) {
+        Q.wind = 0; Q.throws++; M.stats.throws++;
+        var b = { id: Q.tgtId, t: 0, dur: HALL.MB_FLIGHT, kind: 'hurt', prop: Q.prop, sqs: [Q.tgt], col: Q.tgt.col, row: Q.tgt.row, from: -1, fx: Q.x, fy: ROW_Y[Q.row] };
+        M.air.push(b); Q.tgt = null; Q.throwT = (HALL.MB_AUDIT_EVERY_MIN + (HALL.MB_AUDIT_EVERY_MAX - HALL.MB_AUDIT_EVERY_MIN) * mbRand(M)) * (s.relaxed ? 1.3 : 1);
+        ev(s, 'mbThrow', { x: Q.x, tx: cellX(b.col), row: b.row, col: b.col, dur: b.dur, kind: 'hurt', audit: true, prop: b.prop });
+      }
+      return;
+    }
+    // the gag: Adan and he collide on the same row (rolled once per meeting; both are stunned 1 s)
+    if (C && Q.bumpCd <= 0 && !C.dash && C.count <= 0 && C.cool <= 0 && !(C.bump > 0) && C.row === Q.row && Math.abs(C.x - Q.x) < 46) {
+      if (mbRand(M) < 0.4) { Q.bump = C.bump = HALL.MB_BUMP; M.stats.bumps++; ev(s, 'mbBump', { x: (C.x + Q.x) / 2, y: ROW_Y[Q.row], text: 'BUMP! Wrong department.' }); }
+      Q.bumpCd = HALL.MB_BUMP_CD; if (Q.bump > 0) return;
+    }
+    var side = safe ? sr : sh.crossFrom;
+    if (Q.row !== side) { // Shiv is across the traffic: he can only follow when all four lanes are clear at his x
+      roll(sx, Q.speed); Q.waitT -= dt;
+      if (Q.waitT <= 0) { Q.waitT = 0.1; if (Q.x > 0 && Q.x < bw(s) && dashClear(s, Q.x, Q.row)) { Q.dash = { from: Q.row, to: side, t: 0 }; ev(s, 'mbAuditDash', {}); } }
+      return;
+    }
+    roll(sx, Q.speed);
+    if (safe && sr === Q.row && Math.abs(Q.x - sx) < 20 + SHIV_HALF && sh.invT <= 0 && sh.stunT <= 0 && Q.cool <= 0 && !sh.hop) { Q.cool = HALL.MB_AUDIT_COOL; Q.catches++; mbHit(s, { prop: 'audit' }); return; }
+    Q.throwT -= dt;
+    if (Q.throwT <= 0 && safe && sr === Q.row && !sh.hop && sh.stunT <= 0 && sh.invT <= 0 && H.fixT <= 0 && !M.air.length && Q.cool <= 0) {
+      var sq = bossShivSquare(s), wind = mbWind(H.level);
+      Q.prop = mbProp(s, M); Q.tgt = { col: sq.col, row: sq.row }; Q.tgtId = M.nid++; Q.wind = wind; H.mbWinds++;
+      M.marks.push({ id: Q.tgtId, col: sq.col, row: sq.row, kind: 'hurt', prop: Q.prop, t0: s.t, dur: wind + HALL.MB_FLIGHT });
+      ev(s, 'mbWind', { x: Q.x, tx: cellX(sq.col), row: sq.row, col: sq.col, wind: wind, flight: HALL.MB_FLIGHT, kind: 'hurt', audit: true, prop: Q.prop, sqs: [{ col: sq.col, row: sq.row }] });
+    }
   }
   function updateMoneyBags(s, dt) {
     var H = s.hall, M = H.mb, sh = s.shiv, A, i;
@@ -745,14 +816,17 @@
       else if (c.t <= 0) { M.cash.splice(i, 1); ev(s, 'cashGone', { x: cellX(c.col), y: ROW_Y[c.row] }); }
     }
     if (M.meet) updateMeet(s, dt);
+    if (!M.audit && !M.auditDone && !M.auditPend && auditOK(H.level) && H.phase === 'run' && H.done >= HALL.MB_AUDIT_AFTER && H.done < H.need) M.auditPend = true;
     A = M.act;
+    if (M.audit) { updateAudit(s, dt); return; }
     if (!A) {
+      if (M.auditPend) { auditTry(s); return; }
       if (!M.eligible || M.apps >= M.plan.apps || H.phase !== 'run') return;
       M.dropT -= dt; if (M.dropT > 0) return;
       if (H.fixT > 0 || sh.stunT > 0) return;
       var col = mbPickTree(s, M); if (col < 0) return; // only ever at a tree inside the camera view
       var first = !H.mbSeen, v = mbView(s);
-      M.act = { col: col, phase: 'beam', age: 0, left: M.plan.throws, throwT: 0, landT: -1, wind: 0, tgt: null, leaveT: 0, waitSaid: false, offT: 0, thrown: 0, kind: 'bill', sqs: [], usedGold: false, usedCut: false, first: first };
+      M.act = { col: col, phase: 'beam', age: 0, left: M.plan.throws, throwT: 0, landT: -1, wind: 0, tgt: null, leaveT: 0, waitSaid: false, offT: 0, thrown: 0, kind: 'bill', prop: null, mv: null, moveT: 99, sqs: [], usedGold: false, usedCut: false, first: first };
       M.lastCol = col; H.mbSeen = true; M.appeared = true;
       ev(s, 'mbDrop', { col: col, x: cellX(col), first: first, level: H.level, dur: HALL.MB_BEAM, view: [v.lo, v.hi] });
       return;
@@ -761,7 +835,7 @@
     var safeRow = !sh.hop && (sh.row === 0 || sh.row === 5);
     if (A.phase === 'beam') {
       if (A.age >= HALL.MB_BEAM) {
-        A.phase = 'idle'; A.landT = s.t; A.throwT = HALL.MB_SETTLE;
+        A.phase = 'idle'; A.landT = s.t; A.throwT = HALL.MB_SETTLE; A.moveT = HALL.MB_MOVE_MIN + (HALL.MB_MOVE_MAX - HALL.MB_MOVE_MIN) * mbRand(M);
         ev(s, 'mbLand', { col: A.col, x: cellX(A.col), first: !!A.first, level: H.level, inView: mbInView(s, cellX(A.col), 0) });
         if (A.first || mbRand(M) < 0.5) mbPend(s, 'appear', 3.0); // not on every appearance
       }
@@ -779,6 +853,12 @@
       M.marks = M.marks.filter(function (m) { return M.air.some(function (q) { return q.id === m.id; }); }); M.cut = null; M.pend = null;
       leave(); return;
     }
+    if (A.phase === 'move') { // relocating between trees: no throw, no wind-up, he cannot be hit by anything and throws nothing
+      if (H.phase !== 'run') { A.mv = null; if (!M.air.length) leave(); return; }
+      A.mv.t += dt;
+      if (A.mv.t >= A.mv.dur) { A.phase = 'idle'; ev(s, 'mbMoved', { col: A.col, x: cellX(A.col), mode: A.mv.mode }); A.mv = null; A.throwT = Math.max(A.throwT, HALL.MB_MOVE_SETTLE); A.landT = s.t; A.moveT = HALL.MB_MOVE_MIN + (HALL.MB_MOVE_MAX - HALL.MB_MOVE_MIN) * mbRand(M); }
+      return;
+    }
     if (A.phase === 'wind') {
       if (H.phase === 'clear') { M.marks = []; leave(); return; }
       A.wind -= dt;
@@ -786,7 +866,7 @@
         A.left--; M.stats.throws++; A.phase = 'idle';
         A.throwT = mbEvery(H.level) * (0.9 + 0.2 * mbRand(M)) * (s.relaxed ? 1.3 : 1);
         if (A.kind === 'cut') { ev(s, 'mbThrow', { x: cellX(A.col), kind: 'cut' }); A.tgt = null; return; }
-        var bill = { id: M.nid++, t: 0, dur: HALL.MB_FLIGHT, kind: A.kind === 'gold' ? 'gold' : 'bill', sqs: A.sqs, col: A.sqs[0].col, row: A.sqs[0].row, from: A.col };
+        var bill = { id: M.nid++, t: 0, dur: HALL.MB_FLIGHT, kind: A.kind === 'gold' ? 'gold' : A.kind === 'bill' ? 'bill' : 'hurt', prop: A.kind === 'bill' || A.kind === 'gold' ? null : A.prop, sqs: A.sqs, col: A.sqs[0].col, row: A.sqs[0].row, from: A.col };
         M.air.push(bill); A.tgt = null;
         ev(s, 'mbThrow', { x: cellX(A.col), tx: cellX(bill.col), row: bill.row, col: bill.col, dur: bill.dur, kind: A.kind });
         if (mbRand(M) < 0.35) mbSay(s, 'throw');
@@ -796,7 +876,17 @@
     // idle: wait for a legal moment
     if (H.phase !== 'run') { if (!M.air.length) leave(); return; }
     A.throwT -= dt; if (A.throwT < 0) A.throwT = 0;
-    if (A.left <= 0) { if (!M.air.length) leave(); return; }
+    if (A.left <= 0 || M.auditPend) { if (!M.air.length) leave(); return; }
+    A.moveT -= dt;
+    if (A.moveT <= 0 && !M.air.length) { // every 8-12 s: to another tree inside the camera view near Shiv (a shuffle for near trees, a UFO hop for far ones)
+      var nc = mbPickTree(s, M);
+      if (nc < 0) A.moveT = 1; else {
+        var dcol = Math.abs(nc - A.col), mode = dcol <= HALL.MB_MOVE_NEAR ? 'shuffle' : 'ufo', dur = mode === 'shuffle' ? HALL.MB_SHUFFLE : HALL.MB_HOP;
+        A.mv = { from: A.col, to: nc, t: 0, dur: dur, mode: mode }; A.phase = 'move'; M.stats.moves++;
+        ev(s, 'mbMove', { from: A.col, to: nc, fx: cellX(A.col), tx: cellX(nc), mode: mode, dur: dur }); A.col = nc; M.lastCol = nc; A.offT = 0;
+        return;
+      }
+    }
     if (H.fixT > 0) { if (!A.waitSaid) { A.waitSaid = true; ev(s, 'mbWait', { x: cellX(A.col) }); } } else A.waitSaid = false;
     if (A.throwT <= 0 && !M.air.length && safeRow && sh.stunT <= 0 && sh.invT <= 0 && H.fixT <= 0 && s.t - A.landT >= HALL.MB_SETTLE_MIN) {
       var sq0 = bossShivSquare(s), kind = mbPickKind(s, A), wind = mbWind(H.level), sqs = [{ col: sq0.col, row: sq0.row }], j;
@@ -805,13 +895,16 @@
         H.mbGolds++;
         if (H.level >= HALL.MB_GOLD_AHEAD_FROM) { var gcol = sq0.col + 2 <= 50 ? sq0.col + 2 : sq0.col - 2; sqs = [{ col: gcol, row: sq0.row }]; }
         mbPend(s, 'gold', 3.0);
+      } else if (kind === 'bill') { // money lands MB_MONEY_OFF columns ahead of Shiv: walk onto it to pocket it
+        var mc = sq0.col + (sh.face || 1) * HALL.MB_MONEY_OFF; if (mc < 1 || mc > bc(s) - 2) mc = sq0.col - (sh.face || 1) * HALL.MB_MONEY_OFF; sqs = [{ col: Math.max(1, Math.min(bc(s) - 2, mc)), row: sq0.row }];
       } else if (kind === 'fan') {
-        wind += HALL.MB_FAN_EXTRA; var base = Math.max(3, Math.min(48, sq0.col));
+        A.prop = mbProp(s, M); wind += HALL.MB_FAN_EXTRA; var base = Math.max(3, Math.min(48, sq0.col));
         sqs = [{ col: base - 2, row: sq0.row }, { col: base, row: sq0.row }, { col: base + 2, row: sq0.row }];
+      } else if (kind === 'hurt') { A.prop = mbProp(s, M);
       } else if (kind === 'cut') { wind = HALL.MB_CUT_WIND; sqs = []; mbStartCut(s, s.t, wind); }
       A.wind = wind; A.sqs = sqs; A.tgt = sqs[0] || null;
-      for (j = 0; j < sqs.length; j++) M.marks.push({ id: M.nid, col: sqs[j].col, row: sqs[j].row, kind: kind === 'gold' ? 'gold' : 'bill', t0: s.t, dur: wind + HALL.MB_FLIGHT });
-      ev(s, 'mbWind', { x: cellX(A.col), tx: cellX(sq0.col), row: sq0.row, col: sq0.col, wind: wind, flight: HALL.MB_FLIGHT, kind: kind, sqs: sqs.length ? sqs : [{ col: sq0.col, row: sq0.row }], lane: M.cut ? M.cut.lane : 0 });
+      for (j = 0; j < sqs.length; j++) M.marks.push({ id: M.nid, col: sqs[j].col, row: sqs[j].row, kind: kind === 'gold' ? 'gold' : kind === 'bill' ? 'bill' : 'hurt', prop: kind === 'hurt' || kind === 'fan' ? A.prop : null, t0: s.t, dur: wind + HALL.MB_FLIGHT });
+      ev(s, 'mbWind', { x: cellX(A.col), tx: cellX(sqs.length ? sqs[0].col : sq0.col), row: sq0.row, col: sqs.length ? sqs[0].col : sq0.col, prop: A.prop || null, wind: wind, flight: HALL.MB_FLIGHT, kind: kind, sqs: sqs.length ? sqs : [{ col: sq0.col, row: sq0.row }], lane: M.cut ? M.cut.lane : 0 });
       if (kind !== 'gold' && mbRand(M) < 0.35) mbSay(s, 'wind');
     }
   }
@@ -2351,7 +2444,7 @@
     SHIV_HALF: SHIV_HALF, HAZ_INSET: HAZ_INSET, HOP_TIME: HOP_TIME, HOP_GRACE: HOP_GRACE, HOP_OUT: HOP_OUT, DWELL: DWELL, posAt: posAt, rowSafe: rowSafe, shivX: shivX, shivRowNow: shivRowNow, cellX: cellX,
     padByCol: padByCol, spawnEnemy: spawnEnemy, debugBuild: function (st, pad, kind) { st.towers[pad] = newTower(st, kind, 0); }, hallMult: hallMult, streakMult: streakMult, startAt: startAt, finish: finish, rankFor: rankFor,
     HALL: HALL, SUPER_NAME: SUPER_NAME, isBossLevel: isBossLevel, HALL_DOORS: HALL_DOORS, HALL_FIXES: HALL_FIXES, HALL_TIPS: HALL_TIPS, ADAN_ASKS: ADAN_ASKS, hallParams: hallParams, hallSpeed: hallSpeed,
-    hallHint: hallHint, isBudgetLevel: isBudgetLevel, mbView: mbView, mbWind: mbWind, mbEvery: mbEvery, mbEligible: mbEligible, mbPlan: mbPlan, hallDens: hallDens, hallIncoming: hallIncoming, hallStartLevel: hallStartLevel, chaserY: chaserY,
+    hallHint: hallHint, mbHurtP: mbHurtP, auditOK: auditOK, isBudgetLevel: isBudgetLevel, mbView: mbView, mbWind: mbWind, mbEvery: mbEvery, mbEligible: mbEligible, mbPlan: mbPlan, hallDens: hallDens, hallIncoming: hallIncoming, hallStartLevel: hallStartLevel, chaserY: chaserY,
     HALL_WINGS: HALL_WINGS, hallWing: hallWing, hallDoors: hallDoors, boardCols: bc, boardW: bw
   };
 });

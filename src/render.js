@@ -14,7 +14,7 @@
   };
   var canvas, ctx, bg, racks, k = 1, pr = 1;
   var fx = [], parts = [], floats = [], stamps = [], planes = [], stubs = [], rings = [], tyrusTrips = [];
-  var shake = 0, shakeT = 0, banner = null, burst = 0, clickDrop = 0, hudPop = 0, landT = 0, lastLand = 0;
+  var mbFlash = null, shake = 0, shakeT = 0, banner = null, burst = 0, clickDrop = 0, hudPop = 0, landT = 0, lastLand = 0;
   var opts = { reduced: false, winter: true, contrast: false, compact: false };
   R.opts = opts;
   R.HUD = {};
@@ -179,7 +179,7 @@
       case 'leak': part(S.CORE.x, S.CORE.y, 10, 'toner', '#555'); R.addShake(4); break;
       case 'shivHit': R.addShake(5); part(e.x, e.y, 4, 'spark', '#fff'); break;
       case 'scream': burst = 1.0; R.addShake(8); for (var q = 0; q < 24; q++) part(100 + Math.random() * 1080, 80, 1, 'conf', '#ffffff'); break;
-      case 'mbLand': if (e.first && e.inView) banner = { text: 'MONEY BAGS HAS LANDED!', t: 0 }; break;
+      case 'mbLand': if (e.first && e.inView) banner = { text: 'MONEY BAGS HAS LANDED!', t: 0 }; if (e.inView && !opts.reduced) mbFlash = { t: 0, first: !!e.first }; break; // beam-landing flash (white/green), off with reduced motion
       case 'waveStart': banner = { text: e.boss ? e.name : 'WAVE ' + e.wave + ': ' + e.name, t: 0, boss: e.boss }; break;
       case 'waveClear': float('WAVE CLEAR  +' + e.bonus + ' TICKETS', 640, 200, C.blue, 30, 2); break;
       case 'roundWon': if (e.key !== 'down') float('GOOD CATCH', 1000, 170, C.blue, 34, 1.6); part(1060, 120, 12, 'conf', C.yellow); break;
@@ -1024,8 +1024,12 @@
   };
 
   function drawBanner(dt) {
+    if (mbFlash) { // short white/green flash when the UFO beam lands him (0.35 s)
+      mbFlash.t += dt; if (R.hold === 'flash') mbFlash.t = 0.06; /* R.hold: screenshots only, ?mbhold=flash|banner */ var fa = Math.max(0, 1 - mbFlash.t / 0.35) * (mbFlash.first ? 0.5 : 0.3);
+      if (mbFlash.t >= 0.35 || opts.reduced) mbFlash = null; else { ctx.save(); ctx.globalAlpha = fa; ctx.fillStyle = mbFlash.t < 0.12 ? '#ffffff' : '#9dffb4'; ctx.fillRect(0, 0, 1280, 720); ctx.restore(); }
+    }
     if (!banner) return;
-    banner.t += dt;
+    banner.t += dt; if (R.hold === 'banner') banner.t = 0.5;
     var bt = banner.t, inF = Math.min(1, bt / 0.1), out = bt > 1.3 ? Math.min(1, (bt - 1.3) / 0.3) : 0;
     if (bt > 1.6) { banner = null; return; }
     var sc = opts.reduced ? 1 : (inF < 1 ? 1.35 - 0.35 * inF : 1 + Math.max(0, 0.04 - (bt - 0.1)) * 2);
@@ -1103,7 +1107,7 @@
       ctx.globalAlpha = 1;
     }
   }
-  R.clearFx = function () { fx = []; parts = []; floats = []; stamps = []; planes = []; stubs = []; rings = []; tyrusTrips = []; banner = null; burst = 0; clickDrop = 0; };
+  R.clearFx = function () { fx = []; parts = []; floats = []; stamps = []; planes = []; stubs = []; rings = []; tyrusTrips = []; banner = null; mbFlash = null; burst = 0; clickDrop = 0; };
 
   // ---------------------------------------------------------------- title, win and lose scenes
   // ================================================================ 3D support (render3d.js)
@@ -1565,10 +1569,10 @@
     var age = s.t - H.levelT0;
     if (H.phase === 'run' && age > 0.55 && age < 3.1) { age -= 0.5;
       var a = Math.min(1, age * 4, (2.6 - age) * 3); ctx.globalAlpha = a;
-      box(370, 92, 540, H.adanLevel || H.chaser ? 92 : 70, '#fffaf0', { lw: 3, shadow: 6, seed: 50 + H.level });
+      box(370, 92, 540, H.adanLevel || H.chaser || (H.mb && H.mb.budget) ? 92 : 70, '#fffaf0', { lw: 3, shadow: 6, seed: 50 + H.level });
       var wn = (H.wing && H.wing.name) || S2.hallWing(H.level).name;
       text('LEVEL ' + H.level + ':  ' + wn, 640, 120, wn.length > 22 ? 22 : 30, C.ink);
-      var sub = H.boss ? S2.SUPER_NAME + ' needs his printer fixed. Adan is "helping".' : H.adanLevel ? "ADAN'S CHAIR RUSH: he rolls with the traffic" : H.chaser && H.level === 2 ? 'Adan is coming from behind. Keep moving; cross to shake him.' : null;
+      var sub = H.boss ? S2.SUPER_NAME + ' needs his printer fixed. Adan is "helping".' : H.adanLevel ? "ADAN'S CHAIR RUSH: he rolls with the traffic" : H.chaser && H.level === 2 ? 'Adan is coming from behind. Keep moving; cross to shake him.' : H.mb && H.mb.budget ? 'BUDGET SEASON: catch 3 golden POs' : null;
       var fresh = null; for (var kk = 0; kk < S2.HALL.KINDS.length; kk++) if (S2.HALL.KINDS[kk].at === H.level) fresh = S2.HALL.KINDS[kk].name;
       text(H.boss ? 'Walk to the far end: fix the printer in 3 steps (mash it). Dodge the gift cards.' : fresh ? 'NEW: ' + fresh : H.level === S2.HALL.BOSS_LEVEL + 1 ? 'BACK TO THE HALLS: ' + 'Fix ' + H.need + ' tickets along the wing, then out the far end' : 'Fix ' + H.need + ' tickets along the wing, then out the far end', 640, 152, 18, C.blue, 'center', 'b');
       if (sub) text(sub, 640, 174, 16, C.red, 'center', 'b');
@@ -1613,7 +1617,7 @@
       var eout = Math.min(1, (s.t - H.levelT0) / 0.55);
       wingCard(H, H.level - 1, (H.wing && H.wing.name) || S2.hallWing(H.level).name, -1280 * eout * eout * (3 - 2 * eout), false);
     }
-    drawCaption(ui);
+    drawCaption(ui); drawBanner(dt); // the MONEY BAGS HAS LANDED! banner and the beam-landing flash (hall overlay never called drawBanner before)
   }
   function wingCard(H, lvDone, wingName, ox, skip) {
     ctx.save(); ctx.translate(ox, 0);

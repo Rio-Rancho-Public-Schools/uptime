@@ -1098,14 +1098,20 @@ function drawBossRoom(s, now) {
 // ---- MONEY BAGS in the hall (phase 1): five money trees on the far wall, the UFO that beams him in/out, him, the red "$" ring, the bill in
 // the air, floor cash, and the bills above Adan while he counts. Pure drawing from s.hall.mb (the sim decides everything).
 let mbRing = null, mbDollar = null, mbCashRings = [], mbPool = [], mbStar = null, mbCutM = null;
-function mbPoolGet(i) {
-  if (!mbPool[i]) {
+let mbPoolG = [], mbGlyphs = {};
+function mbGlyph(ch, fill, stroke) { // "!" (red ring: hurts) and "$" (green ring: money)
+  if (!mbGlyphs[ch]) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = fill; g.font = '900 104px "Arial Black",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = stroke; g.strokeText(ch, 64, 70); g.fillText(ch, 64, 70); mbGlyphs[ch] = canvasTex(cv); }
+  return mbGlyphs[ch];
+}
+function mbPoolGet(i, green) { // red ring + "!" = dodge it (office stuff); green ring + "$" = grab it (money)
+  const arr = green ? mbPoolG : mbPool;
+  if (!arr[i]) {
     const mkM = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.46, 32).rotateX(-Math.PI / 2), mkM('#ff2a1e', 0.9)), disc = new THREE.Mesh(new THREE.CircleGeometry(0.3, 32).rotateX(-Math.PI / 2), mkM('#ff3b30', 0.28));
-    const dol = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: mbDollar.material.map, transparent: true, toneMapped: false, depthWrite: false, depthTest: false }));
-    ring.renderOrder = disc.renderOrder = 8; dol.renderOrder = 9; schoolGroup.add(ring); schoolGroup.add(disc); schoolGroup.add(dol); mbPool[i] = { ring: ring, disc: disc, dol: dol };
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.46, 32).rotateX(-Math.PI / 2), mkM(green ? '#1fbf55' : '#ff2a1e', 0.9)), disc = new THREE.Mesh(new THREE.CircleGeometry(0.3, 32).rotateX(-Math.PI / 2), mkM(green ? '#3cdc6a' : '#ff3b30', 0.28));
+    const dol = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: green ? mbGlyph('$', '#3cdc6a', '#0c5a24') : mbGlyph('!', '#ff3b30', '#7a1a10'), transparent: true, toneMapped: false, depthWrite: false, depthTest: false }));
+    ring.renderOrder = disc.renderOrder = 8; dol.renderOrder = 9; schoolGroup.add(ring); schoolGroup.add(disc); schoolGroup.add(dol); arr[i] = { ring: ring, disc: disc, dol: dol };
   }
-  return mbPool[i];
+  return arr[i];
 }
 function drawMoneyBagsHall(s, now) {
   const H = s.hall, M = H.mb;
@@ -1117,7 +1123,7 @@ function drawMoneyBagsHall(s, now) {
     schoolGroup.add(mbRing); schoolGroup.add(mbDollar);
     for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.29, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#3cdc6a', transparent: true, opacity: 0.85, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); r.renderOrder = 5; r.visible = false; schoolGroup.add(r); mbCashRings.push(r); }
   }
-  if (!M || wingLevel !== H.level) { mbRing.visible = mbDollar.visible = false; mbCashRings.forEach((r) => { r.visible = false; }); mbPool.forEach((q) => { q.ring.visible = q.disc.visible = q.dol.visible = false; }); if (mbStar) mbStar.visible = false; if (mbCutM) mbCutM.visible = false; return; } // (the global pool sweep in R3.draw removes the cards)
+  if (!M || wingLevel !== H.level) { mbRing.visible = mbDollar.visible = false; mbCashRings.forEach((r) => { r.visible = false; }); mbPool.concat(mbPoolG).forEach((q) => { q.ring.visible = q.disc.visible = q.dol.visible = false; }); if (mbStar) mbStar.visible = false; if (mbCutM) mbCutM.visible = false; return; } // (the global pool sweep in R3.draw removes the cards)
   const K = SHIV_CARD_H / 1.055, rowY = S.ROW_Y[0], gy = groundY(rowY), zT = wz(rowY + 2), HOLD = S.HALL.MB_ADAN_COUNT;
   // the trees (every wing but the boss's): bills, ornaments, a star. Level 1 has a "BACK IN 5 MIN" sign on the first one; rush levels hang the meeting sign
   M.trees.forEach((col, i) => {
@@ -1131,6 +1137,12 @@ function drawMoneyBagsHall(s, now) {
   if (A) {
     const tx = wx(S.cellX(A.col)), side = (A.col % 2 ? -1 : 1);
     bx = tx + 0.75; // beside the tree
+    let mvLift = 0, mvTilt = 0, mvBob = 0, mvUfo = false;
+    if (A.mv) { // relocating: a comic shuffle along the back wall (near trees) or carried by a short UFO hop (far trees)
+      const m = A.mv, f = Math.min(1, m.t / m.dur), fx = wx(S.cellX(m.from)) + 0.75, tx2 = tx + 0.75;
+      if (m.mode === 'ufo') { bx = fx + (tx2 - fx) * sm(0.25, 0.75, f); mvLift = 1.1 * K * (sm(0, 0.25, f) - sm(0.75, 1, f)); mvUfo = true; }
+      else { bx = fx + (tx2 - fx) * (f * f * (3 - 2 * f)); mvBob = Math.abs(Math.sin(now * 17)) * 0.09; mvTilt = Math.sin(now * 17) * 0.1; }
+    }
     const far = tx + side * 7, hereX = tx + 0.2, hereY = gy + 1.5 * K;
     let ufoX = null, ufoY = hereY, beam = 0, vis = 1;
     if (A.phase === 'beam' || (A.age < 2.8 && A.phase !== 'leave')) {
@@ -1155,26 +1167,44 @@ function drawMoneyBagsHall(s, now) {
     }
     if (vis > 0.02) {
       let pose = 'moneybags_idle';
-      if (vis < 1) pose = 'moneybags_grab';
+      if (vis < 1 || mvUfo) pose = 'moneybags_grab';
       else if (M.panicT > 0) pose = 'moneybags_panic';
       else if (M.laughT > 0) pose = 'moneybags_laugh';
       else if (A.phase === 'wind') pose = 'moneybags_throw_wind';
       else if (M.air.length && M.air[0].t < 0.3) pose = 'moneybags_throw';
-      const bob = M.laughT > 0 ? Math.abs(Math.sin(now * 18)) * 0.05 : 0;
+      const bob = (M.laughT > 0 ? Math.abs(Math.sin(now * 18)) * 0.05 : 0) + mvBob + mvLift;
       const sp = card('mbp', 'mb').set(spriteE(pose), 1.25 * K, shx > bx, false).at(bx, gy + bob + (1 - vis) * 0.6, bz, 1);
       if (vis < 1) { sp.g.scale.setScalar(0.25 + 0.75 * vis); sp.g.rotation.y += (1 - vis) * Math.PI * 4; } else sp.g.scale.setScalar(1);
+      sp.g.rotation.z = mvTilt;
+      if (mvUfo) { card('mbp', 'ufo').set(spriteE('prop_ufo'), 0.7 * K, false, false).at(bx, gy + mvLift + 1.45 * K, bz - 0.2, 1); ufoBeam(bx, bz, 0.8, gy + mvLift + 1.35 * K, now, bx, bz - 0.2); }
       const tg = card('mbp', 'tag').set(nameTagE(S.HALL.MB_NAME.toUpperCase(), '#c8102e', '#ffffff'), 0.36 * K, false, false).at(bx, gy + 1.42 * K + bob, bz + 0.05, 1); tg.g.scale.setScalar(0.4 + 0.6 * vis);
       if (A.phase === 'idle' && H.fixT > 0) { const w = card('mbp', 'wait').set(nameTagE('WAITING...', '#fff3c2', '#7a1a10'), 0.3 * K, false, false).at(bx, gy + 1.42 * K + 0.3, bz + 0.05, 1); void w; }
     }
   }
+  // AUDIT MODE: Money Bags on foot along the safe rows (beamed in / out by the UFO)
+  const Q = M.audit;
+  if (Q) {
+    const qy = S.chaserY(Q), qgy = groundY(qy), qx = wx(Q.x), qz = wz(qy + 12) + 0.06; let qvis = 1, qbeam = 0, qufo = null;
+    if (Q.phase === 'beam') { const a = Q.age; qvis = sm(0.4, 1.1, a); qbeam = sm(0, 0.5, a) * (1 - sm(1.1, 1.4, a)); qufo = qx + 5 * (1 - sm(0, 0.5, a)) + 5 * sm(1.1, 1.4, a); }
+    else if (Q.phase === 'leave') { const a = Q.leaveT; qvis = 1 - sm(0.5, 1.3, a); qbeam = sm(0.3, 0.6, a) * (1 - sm(1.2, 1.5, a)); qufo = qx + 5 * (1 - sm(0, 0.5, a)) + 5 * sm(1.2, 1.6, a); }
+    if (qufo != null) { card('mbp', 'aufo').set(spriteE('prop_ufo'), 0.7 * K, false, false).at(qufo, qgy + 1.7 * K, qz - 0.2, 1); ufoBeam(qx, qz, qbeam, qgy + 1.6 * K, now, qufo, qz - 0.2); }
+    if (qvis > 0.02) {
+      const running = Q.phase === 'chase' && Q.wind <= 0 && !(Q.bump > 0);
+      let qpose = 'moneybags_idle';
+      if (Q.phase !== 'chase') qpose = 'moneybags_grab'; else if (Q.bump > 0) qpose = 'moneybags_panic'; else if (Q.wind > 0) qpose = 'moneybags_throw_wind'; else if (M.air.some((b) => b.fx != null && b.t < 0.3)) qpose = 'moneybags_throw'; else if (M.laughT > 0) qpose = 'moneybags_laugh';
+      const qb = running ? Math.abs(Math.sin(now * 14)) * 0.07 : 0, sq = card('mbp', 'aud').set(spriteE(qpose), 1.25 * K, Q.dir > 0, false).at(qx, qgy + qb + (1 - qvis) * 0.6, qz, 1);
+      sq.g.scale.setScalar(0.25 + 0.75 * qvis); sq.g.rotation.z = running ? Math.sin(now * 14) * 0.05 : 0;
+      card('mbp', 'atag').set(nameTagE('AUDIT!', '#c8102e', '#ffffff'), 0.36 * K, false, false).at(qx, qgy + 1.42 * K + qb, qz + 0.05, 1);
+    }
+  }
   // the marked squares: RED "$" rings (big, bright, pulsing, drawn over the floor decals and Shiv's feet), a GOLD STAR + "CATCH!" for the golden PO, the budget cut lane line
   mbRing.visible = mbDollar.visible = false;
-  mbPool.forEach((q) => { q.ring.visible = q.disc.visible = q.dol.visible = false; });
-  const reds = M.marks.filter((m) => m.kind !== 'gold'), golds = M.marks.filter((m) => m.kind === 'gold');
-  reds.slice(0, 4).forEach((mk, i) => {
-    const q = mbPoolGet(i), ty = S.ROW_Y[mk.row], f = Math.min(1, (s.t - mk.t0) / Math.max(0.01, mk.dur - S.HALL.MB_FLIGHT));
+  mbPool.concat(mbPoolG).forEach((q) => { q.ring.visible = q.disc.visible = q.dol.visible = false; });
+  const golds = M.marks.filter((m) => m.kind === 'gold'); let nRed = 0, nGreen = 0;
+  M.marks.filter((m) => m.kind !== 'gold').slice(0, 6).forEach((mk) => {
+    const green = mk.kind === 'bill', q = mbPoolGet(green ? nGreen++ : nRed++, green), ty = S.ROW_Y[mk.row], f = Math.min(1, (s.t - mk.t0) / Math.max(0.01, mk.dur - S.HALL.MB_FLIGHT));
     q.ring.position.set(wx(S.cellX(mk.col)), groundY(ty) + 0.04, wz(ty + 10)); q.disc.position.copy(q.ring.position); q.dol.position.copy(q.ring.position); q.dol.position.y += 0.005;
-    const k = 1.25 - 0.3 * f, pul = 0.55 + 0.45 * Math.abs(Math.sin(now * (f < 1 ? 14 : 22)));
+    const k = 1.25 - 0.3 * f, pul = 0.55 + 0.45 * Math.abs(Math.sin(now * (green ? 7 : f < 1 ? 14 : 22)));
     q.ring.scale.set(k, 1, k); q.disc.scale.set(k, 1, k); q.dol.scale.set(k * 0.9, 1, k * 0.9); q.ring.material.opacity = 0.55 + 0.45 * pul; q.disc.material.opacity = 0.18 + 0.2 * pul; q.dol.material.opacity = 1;
     q.ring.visible = q.disc.visible = q.dol.visible = true;
   });
@@ -1216,9 +1246,10 @@ function drawMoneyBagsHall(s, now) {
   }
   // the bill in the air
   M.air.forEach((b, i) => {
-    const f = Math.min(1, b.t / b.dur), ty = S.ROW_Y[b.row], x0 = bx, x1 = wx(S.cellX(b.col)), z0 = bz, z1 = wz(ty + 10);
-    const c = card('mbp', 'air' + i).set(spriteE('prop_bill'), 0.3 * K, false, false).at(x0 + (x1 - x0) * f, gy + 0.7 * K + (groundY(ty) + 0.12 - gy - 0.7 * K) * f + Math.sin(f * Math.PI) * 0.8, z0 + (z1 - z0) * f, 1);
-    c.g.rotation.z = f * 10;
+    const f = Math.min(1, b.t / b.dur), ty = S.ROW_Y[b.row], x0 = b.fx != null ? wx(b.fx) : bx, y0 = b.fy != null ? groundY(b.fy) + 0.7 * K : gy + 0.7 * K, x1 = wx(S.cellX(b.col)), z0 = b.fy != null ? wz(b.fy + 12) : bz, z1 = wz(ty + 10);
+    const hurt = b.kind === 'hurt' && b.prop && b.prop !== 'audit';
+    const c = card('mbp', 'air' + i).set(spriteE(hurt ? 'prop_' + b.prop : 'prop_bill'), (hurt ? 0.4 : 0.3) * K, false, false).at(x0 + (x1 - x0) * f, y0 + (groundY(ty) + 0.12 - y0) * f + Math.sin(f * Math.PI) * 0.8, z0 + (z1 - z0) * f, 1);
+    c.g.rotation.z = f * (hurt ? 14 : 10);
   });
   // floor cash: a bill lying on the square with a green ring; blinks in its last 1.5 s
   mbCashRings.forEach((r, i) => {

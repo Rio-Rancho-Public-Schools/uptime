@@ -10,7 +10,7 @@
   var OD_DBG = +params.get('od') || 0, JAM_DBG = params.get('jam') != null ? +params.get('jam') : -1, jamDone = false; // build-2d debug
   // shared TOP 10: runs started with debug/cheat params are not ranked (the server also checks every score); forced end screens (?scene=win etc.)
   // only rank when ?lb= points at a test board, with ?endscore= ?endlevel= ?endsec= to shape the fake run
-  var CHEAT_PARAMS = ['wave', 'level', 'bot', 't', 'tt', 'freeze', 'lives', 'tw', 'carry', 'od', 'jam', 'clear', 'exit', 'cable', 'mashp', 'boss', 'mb', 'catch', 'zip', 'selftest', 'seed'];
+  var CHEAT_PARAMS = ['wave', 'level', 'bot', 't', 'tt', 'freeze', 'lives', 'tw', 'carry', 'od', 'jam', 'clear', 'exit', 'cable', 'mashp', 'boss', 'mb', 'kind', 'scol', 'mbhold', 'catch', 'zip', 'selftest', 'seed'];
   G.unranked = CHEAT_PARAMS.some(function (k) { return params.get(k) != null; });
   G.fakeEnd = false;
   var TT = +params.get('tt') || 0, FREEZE = +params.get('freeze') || 0, SCREAM_AT = +params.get('scream') || 0, screamFired = false;
@@ -150,20 +150,30 @@
     if (G.mode === 'hall' && params.get('lives')) G.s.hall.lives = Math.max(1, Math.min(3, +params.get('lives')));
     if (G.mode === 'hall' && params.get('mbdrop') === '1' && G.s.hall.mb) G.s.hall.mb.dropT = 0.3; // debug: the UFO comes almost at once (song / voice tests)
     // debug (Money Bags): ?mb=ufo | wind | fly | hit | cash | adan | jar  (level >= 2; Shiv stands on column 11 of the near row; hold the picture with &freeze=)
-    if (G.mode === 'hall' && params.get('mb') && G.s.hall.mb) {
+    if (G.mode === 'hall' && params.get('mb') && G.s.hall.mb && !/^(audit|bump)$/.test(params.get('mb'))) {
       var MQ = params.get('mb'), HM = G.s.hall, MM = HM.mb, shm = G.s.shiv; G.bot = null; HM.chaser = (MQ === 'adan') ? HM.chaser : null; shm.col = 11; shm.row = 5; shm.hop = null; shm.invT = 0; MM.dropT = 0;
-      var A0 = function () { return MM.act; }; if (/^(gold|fan|cut|snip)$/.test(MQ)) MM.forceKind = MQ === 'snip' ? 'cut' : MQ;
+      var A0 = function () { return MM.act; }; if (/^(gold|fan|cut|snip)$/.test(MQ)) MM.forceKind = MQ === 'snip' ? 'cut' : MQ; if (params.get('kind')) MM.forceKind = params.get('kind') === 'money' ? 'bill' : params.get('kind'); if (params.get('scol')) shm.col = +params.get('scol'); // &kind=hurt|money|fan|gold|cut, &scol=N
       function upTo(fn, maxT) { for (var q = 0; q < (maxT || 900) && !fn(); q++) S.step(G.s); }
-      if (MQ === 'adan') { HM.chaser = { x: S.cellX(30) - 200, row: 5, cool: 0, dash: null, tail: true, waitT: 0, speed: 100, dir: 1, count: 0 }; shm.col = 27; shm.row = 0; MM.dropT = 999; MM.cash.push({ id: 90, col: 30, row: 5, t: 5 }); MM.cash.push({ id: 91, col: 33, row: 5, t: 4 }); upTo(function () { return HM.chaser.count > 0.5; }, 600); }
+      if (params.get('mbhold')) R.hold = params.get('mbhold');
+      if (MQ === 'land') { upTo(function () { return A0() && A0().phase === 'idle'; }); var evL = G.s.events.slice(); setTimeout(function () { handleEvents(evL); }, 900); } // ?mb=land: the frame right after the beam lands him (flash + banner; set &freeze and a short virtual-time budget)
+      else if (MQ === 'move') { upTo(function () { return A0() && A0().phase === 'idle'; }); MM.act.left = 9; MM.act.moveT = 0; upTo(function () { return A0() && A0().phase === 'move' && A0().mv.t > 0.45; }); }
+      else if (MQ === 'adan') { HM.chaser = { x: S.cellX(30) - 200, row: 5, cool: 0, dash: null, tail: true, waitT: 0, speed: 100, dir: 1, count: 0 }; shm.col = 27; shm.row = 0; MM.dropT = 999; MM.cash.push({ id: 90, col: 30, row: 5, t: 5 }); MM.cash.push({ id: 91, col: 33, row: 5, t: 4 }); upTo(function () { return HM.chaser.count > 0.5; }, 600); }
       else { upTo(function () { return A0() && A0().phase === (MQ === 'ufo' ? 'beam' : 'idle') && (MQ !== 'ufo' || A0().age > 1.0); });
         if (MQ !== 'ufo') { var tFly = 0; upTo(function () { return A0() && A0().phase === 'wind'; }, 900);
           if (MQ === 'snip') { upTo(function () { return MM.stats.cuts > 0; }, 900); for (var qs = 0; qs < 6; qs++) S.step(G.s); }
-          if (MQ === 'wind' || MQ === 'gold' || MQ === 'fan' || MQ === 'cut') upTo(function () { return A0().wind < S.mbWind(HM.level) - 0.15; });
+          if (MQ === 'wind' || MQ === 'gold' || MQ === 'hurt' || MQ === 'money' || MQ === 'fan' || MQ === 'cut') upTo(function () { return A0().wind < S.mbWind(HM.level) - 0.15; });
           if (MQ === 'fly') upTo(function () { return MM.air.length && MM.air[0].t > 0.1; });
           if (MQ === 'hit') upTo(function () { return shm.stunT > 0.3; });
           if (MQ === 'cash' || MQ === 'jar') { S.queueHop(G.s, 1, 0); upTo(function () { return MM.cash.length > 0; }); if (MQ === 'jar') HM.jar = 3; for (var qq = 0; qq < 40; qq++) S.step(G.s); }
         } }
       HM.hintsOnce = true;
+    }
+    // debug (AUDIT MODE, level 12+): ?mb=audit (chase, red ring winding up) | bump (Adan and Money Bags collide); &scol=N Shiv's column
+    if (G.mode === 'hall' && /^(audit|bump)$/.test(params.get('mb') || '') && G.s.hall.mb) {
+      var MA = params.get('mb'), HA = G.s.hall, MQa = HA.mb, sha = G.s.shiv; G.bot = null; HA.levelT0 = -30; HA.done = 2; HA.hintsOnce = true; sha.col = +(params.get('scol') || 24); sha.row = 5; sha.hop = null; sha.invT = 0; HA.chaser = MA === 'bump' ? { x: -999, row: 5, cool: 0, dash: null, tail: true, waitT: 0, speed: 100, dir: 1, count: 0 } : null; MQa.dropT = 999;
+      for (var qa = 0; qa < 900 && !(MQa.audit && MQa.audit.phase === 'chase'); qa++) S.step(G.s);
+      if (MA === 'audit') { for (var qb2 = 0; qb2 < 900 && !(MQa.audit && MQa.audit.wind > 0 && MQa.audit.wind < S.mbWind(HA.level) - 0.15); qb2++) S.step(G.s); }
+      else { var Qa = MQa.audit; sha.col = 34; for (var qc = 0; qc < 60 && !(Qa.bump > 0); qc++) { sha.invT = 99; Qa.x = S.cellX(31); Qa.row = 5; Qa.bumpCd = 0; Qa.t = 1; HA.chaser.x = Qa.x + 10; HA.chaser.row = 5; HA.chaser.cool = 0; HA.chaser.count = 0; HA.chaser.dash = null; S.step(G.s); } sha.invT = 99; }
     }
     // debug (BUDGET SEASON, level 8/13/18): ?mb=meet (arena entered, 0/3) | meetwind (first volley winding up) | panic (clock at 0:08) | meetwin
     if (G.mode === 'hall' && G.s.hall.mb && G.s.hall.mb.meet && /^(meet|meetwind|panic|meetwin)$/.test(params.get('mb') || '')) {
@@ -324,7 +334,11 @@
         case 'mbWind': sfx('phone_buzz', { vol: 0.6 }); break;
         case 'mbThrow': sfx('paper_plane'); break;
         case 'mbWait': UI.showCaption("MONEY BAGS: I'll wait. Work order in progress.", 2.2, 0); break;
-        case 'cashHit': sfx('bonk'); if (R.float) R.float('PAPERWORK!', e.x, e.y - 70, '#d9472b', 24); break;
+        case 'cashHit': sfx('bonk'); if (R.float) R.float((e.prop === 'audit' ? 'AUDIT FINE' : 'FINE') + (e.fine > 0 ? ' -' + e.fine : '!'), e.x, e.y - 70, '#d9472b', 24); break;
+        case 'hurtMiss': sfx('item_drop', { vol: 0.7 }); break;
+        case 'mbAudit': sfx('ufo_swoop', { vol: 0.9 }); UI.showCaption('MONEY BAGS: ' + e.text, 3.5, 1); break; // text only: no new voice recording
+        case 'mbMove': sfx(e.mode === 'ufo' ? 'ufo_swoop' : 'item_drop', { vol: e.mode === 'ufo' ? 0.6 : 0.5 }); break;
+        case 'mbBump': sfx('bonk'); if (R.float) R.float('BUMP!', e.x, e.y - 90, '#2a6fd6', 26); UI.showCaption(e.text, 2.2, 0); break;
         case 'cashMiss': sfx('item_drop', { vol: 0.7 }); break;
         case 'cashPick': sfx('pickup'); sfx('buy', { vol: 0.6 }); if (e.full) sfx('stamp_closed'); if (R.float) R.float(e.label, e.x, e.y - 60, '#3c9a5f', e.full ? 24 : 22); break;
         case 'adanCash': sfx('ticket_tick', { vol: 0.8 }); if (R.float) R.float('FREE MONEY!', e.x, e.y - 90, '#2a6fd6', 24); break;
@@ -505,7 +519,7 @@
       'background:#c8102e;color:#fff;font:900 20px "Arial Black",Impact,sans-serif;letter-spacing:.04em;box-shadow:0 4px 0 #7d0a1d;pointer-events:none;animation:spPulse 1.2s ease-in-out infinite';
     if (phone) { sp.style.fontSize = '13px'; sp.style.padding = '6px 14px'; sp.style.bottom = '4px'; }
     document.body.appendChild(sp);
-    setInterval(function () { if (Au.ready && sp.style.display !== 'none') sp.style.display = 'none'; }, 300);
+    setInterval(function () { var show = !Au.ready && G.state === 'title'; var want = show ? '' : 'none'; if (sp.style.display !== want) sp.style.display = want; }, 300); // menu only, until sound is on
     // phone keyboard: while a text box has focus the phone layout pins the TOP 10 form to the top of the screen (css body.kbd)
     if (phone) {
       var kb = function () { var a = document.activeElement; document.body.classList.toggle('kbd', !!(a && a.tagName === 'INPUT' && a.type === 'text')); };

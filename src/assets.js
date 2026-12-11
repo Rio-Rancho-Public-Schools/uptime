@@ -36,7 +36,8 @@
     prop_bill: [98, 57, 0.5038, 0.8947],
     prop_cashwad: [139, 92, 0.4954, 0.9491],
     prop_ufo: [444, 182, 0.4995, 0.9442],
-    prop_gold_po: [127, 162, 0.4942, 0.9459]
+    prop_gold_po: [127, 162, 0.4942, 0.9459],
+    prop_calc: [114, 126, 0.5, 0.9], prop_stapler: [126, 90, 0.5, 0.9], prop_binder: [112, 132, 0.5, 0.9], prop_denied: [118, 120, 0.5, 0.9]
   };
   // HOLIDAY switch: ONE flag. true = Shiv wears the baked Santa hat everywhere (the shiv_*_santa.png files, made by
   // tools/make_santa.py); false = the original sprites. ?holiday=0 / ?holiday=1 overrides it for testing. Turn off in January.
