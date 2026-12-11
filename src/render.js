@@ -1322,6 +1322,14 @@
     if (full) { box(x - 12, y - 4, 24, 8, '#8a5a2c', { lw: 1, shadow: 0, edge: false, seed: 5 }); }
     ctx.lineWidth = 3; ctx.strokeStyle = full ? '#2a2622' : 'rgba(42,38,34,.5)'; ctx.beginPath(); ctx.arc(x + 15, y - 2, 6, -1.4, 1.4); ctx.stroke();
   }
+  var doorPops = [];
+  R.doorPop = function (txt, x, row) { doorPops.push({ text: txt, x: x, row: row, age: 0 }); };
+  R.clearDoorPops = function () { doorPops.length = 0; };
+  function shortProblem(p) { // for the off-screen arrow: the first few words
+    var q = p.replace(/^Printer: ?/, 'Printer ').replace(/^Printer says: /, 'Printer ');
+    if (q.length <= 24) return q;
+    var cut = q.slice(0, 22), sp = cut.lastIndexOf(' '); return (sp > 10 ? cut.slice(0, sp) : cut) + '...';
+  }
   function drawHallOverlay(s, ui, now, dt) {
     var H = s.hall, sh = s.shiv, S2 = S;
     parts.length = 0; rings.length = 0;
@@ -1339,24 +1347,41 @@
     // the ticket (build-2d): a small paper ticket pinned to its door (never a card over the lanes); its text is in the
     // bottom HUD. The hallway camera pans with Shiv, so an off-screen door gets an arrow at the screen edge.
     var T = H.ticket;
+    // fix punchlines popping at the door that was just fixed (~2 s)
+    for (var dp = doorPops.length - 1; dp >= 0; dp--) {
+      var P0 = doorPops[dp]; P0.age += dt;
+      if (P0.age > 2.1) { doorPops.splice(dp, 1); continue; }
+      var pb = P0.row === 0, pq = pb ? pj(P0.x, 318, 1.22) : pj(P0.x, 724, 0.42), pa = Math.min(1, P0.age * 6, (2.1 - P0.age) * 4), rise = Math.min(1, P0.age * 5) * 12;
+      var pl = wrap(P0.text, 290, 18, 'b'); if (pl.length > 3) pl = pl.slice(0, 3);
+      var pw = 326, ph = 40 + pl.length * 23, px0 = Math.max(10, Math.min(1270 - pw, pq.x - pw / 2)), py0 = pb ? Math.max(84, pq.y + 18 - ph - rise) : Math.min(pq.y - 14 + (1 - Math.min(1, P0.age * 5)) * 10, 648 - ph);
+      ctx.globalAlpha = Math.max(0, pa);
+      box(px0, py0, pw, ph, '#eaffef', { lw: 3, shadow: 5, edge: '#3c9a5f', seed: 81 });
+      text('FIXED!', px0 + pw / 2, py0 + 17, 18, C.green);
+      for (var pk = 0; pk < pl.length; pk++) text(pl[pk], px0 + pw / 2, py0 + 40 + pk * 23, 18, C.ink, 'center', 'b');
+      ctx.globalAlpha = 1;
+    }
     if (T) {
       var back = T.row === 0, room = (back ? 100 : 101) + T.col * 2, bt = Math.sin(now * 3) * 2;
       var tq = back ? pj(S2.cellX(T.col), 318, 1.22) : pj(S2.cellX(T.col), 724, 0.42); // above the door (clear of Shiv's head) / on the low near wall
       if (tq.x < 30 || tq.x > 1250) {
-        var ed = tq.x < 30 ? -1 : 1, ax = ed < 0 ? 40 : 1240, ay = Math.max(130, Math.min(590, tq.y)) + bt;
+        // off screen: an arrow at the edge with a SHORT version of the problem
+        var ed = tq.x < 30 ? -1 : 1, ax = ed < 0 ? 40 : 1240, ay = Math.max(130, Math.min(590, tq.y)) + bt, sw = 176, short = shortProblem(T.problem);
         paper([ax + 26 * ed, ay, ax - 2 * ed, ay - 20, ax - 2 * ed, ay + 20], '#ffd23f', { lw: 2.5, shadow: 3 });
-        box(ax - 2 * ed - (ed < 0 ? 0 : 78), ay - 13, 78, 26, '#fff3c2', { lw: 2, shadow: 2, edge: '#b0262a', seed: 33 });
-        text('ROOM ' + room, ax - 2 * ed - (ed < 0 ? -39 : 39), ay, 13, C.red);
+        box(ax - 2 * ed - (ed < 0 ? 0 : sw), ay - 15, sw, 30, '#fff3c2', { lw: 2, shadow: 2, edge: '#b0262a', seed: 33 });
+        text(short, ax - 2 * ed - (ed < 0 ? -sw / 2 : sw / 2), ay, short.length > 20 ? 13 : 15, C.red, 'center', 'b');
       } else {
-        box(tq.x - 27, tq.y - 22 + bt, 54, 40, '#fff3c2', { lw: 2.5, shadow: 4, edge: '#b0262a', seed: 31 });
-        circ(tq.x, tq.y - 20 + bt, 5, '#d9472b', '#7a1a10');
-        text('FIX', tq.x, tq.y - 5 + bt, 16, C.red);
-        text(String(room), tq.x, tq.y + 10 + bt, 11, C.ink, 'center', 'b');
+        // the ticket's problem on a big sticky-note sign on its door: readable from across the hall
+        var sl = wrap(T.problem, 206, 19, 'b'), sf = 19; if (sl.length > 2) { sf = 16; sl = wrap(T.problem, 206, 16, 'b'); }
+        var sw2 = 232, sh3 = 30 + sl.length * (sf + 5) + 6, sx0 = tq.x - sw2 / 2, sy0 = (back ? tq.y + 18 - sh3 : Math.min(tq.y - 14, 650 - sh3)) + bt; // far side: above the door; near side: on the low wall below Shiv's feet
+        box(sx0, sy0, sw2, sh3, '#fff176', { lw: 3, shadow: 5, edge: '#b0262a', seed: 31 });
+        circ(tq.x, sy0 + 2, 6, '#d9472b', '#7a1a10');
+        text(T.boss ? 'STAGE ' + (H.done + 1) + ' OF ' + H.need + '  -  PRINTER' : 'FIX ROOM ' + room, tq.x, sy0 + 17, 12, C.red, 'center', 'b');
+        for (var sq0 = 0; sq0 < sl.length; sq0++) text(sl[sq0], tq.x, sy0 + 38 + sq0 * (sf + 5), sf, C.ink, 'center', 'b');
       }
       var on = !sh.hop && sh.col === T.col && sh.row === T.row && sh.stunT <= 0, hq0 = pj(S2.shivX(s), S2.ROW_Y[sh.row] + 12, 1.3);
       if (on) {
         // MASH TO FIX: the bar fills on its own, every Space / E press (or tap of FIX) pushes it on
-        var mf = H.fixT > 0 ? 1 - H.fixT / S2.HALL.FIX_TIME : 0, pulse = 1 + Math.sin(now * 18) * 0.04, mk = ACTKEY === 'tap Shiv' ? 'MASH FIX!' : 'MASH SPACE!';
+        var mf = H.fixT > 0 ? 1 - H.fixT / (H.fixTotal || S2.HALL.FIX_TIME) : 0, pulse = 1 + Math.sin(now * 18) * 0.04, mk = ACTKEY === 'tap Shiv' ? 'MASH FIX!' : 'MASH SPACE!';
         var bx = hq0.x - 96, by = sh.row === 0 ? pj(S2.shivX(s), S2.ROW_Y[0] + 12, 0).y + 12 : hq0.y - 74; // far-side door: below his feet (his head is at the top of the screen)
         box(bx, by, 192, 66, '#2a6fd6', { lw: 2, shadow: 4, seed: 92 });
         text(mk, hq0.x, by + 19 * pulse - 2, Math.round(26 * pulse), '#fff', 'center', 'b');
@@ -1423,9 +1448,9 @@
       box(370, 92, 540, H.adanLevel || H.chaser ? 92 : 70, '#fffaf0', { lw: 3, shadow: 6, seed: 50 + H.level });
       var wn = (H.wing && H.wing.name) || S2.hallWing(H.level).name;
       text('LEVEL ' + H.level + ':  ' + wn, 640, 120, wn.length > 22 ? 22 : 30, C.ink);
-      var sub = H.adanLevel ? "ADAN'S CHAIR RUSH: he rolls with the traffic" : H.chaser && H.level === 2 ? 'Adan is coming from behind. Keep moving; cross to shake him.' : null;
+      var sub = H.boss ? S2.SUPER_NAME + ' needs his printer fixed. Adan is "helping".' : H.adanLevel ? "ADAN'S CHAIR RUSH: he rolls with the traffic" : H.chaser && H.level === 2 ? 'Adan is coming from behind. Keep moving; cross to shake him.' : null;
       var fresh = null; for (var kk = 0; kk < S2.HALL.KINDS.length; kk++) if (S2.HALL.KINDS[kk].at === H.level) fresh = S2.HALL.KINDS[kk].name;
-      text(fresh ? 'NEW: ' + fresh : 'Fix ' + H.need + ' tickets along the wing, then out the far end', 640, 152, 18, C.blue, 'center', 'b');
+      text(H.boss ? 'Walk to the far end: fix the printer in 3 steps (mash it). Dodge the gift cards.' : fresh ? 'NEW: ' + fresh : H.level === S2.HALL.BOSS_LEVEL + 1 ? 'BACK TO THE HALLS: ' + 'Fix ' + H.need + ' tickets along the wing, then out the far end' : 'Fix ' + H.need + ' tickets along the wing, then out the far end', 640, 152, 18, C.blue, 'center', 'b');
       if (sub) text(sub, 640, 174, 16, C.red, 'center', 'b');
       ctx.globalAlpha = 1;
     }
@@ -1438,6 +1463,25 @@
       var cl = wrap('"' + H.card + '"', 420, 24, 'b'); for (var c2 = 0; c2 < cl.length; c2++) text(cl[c2], 640, 300 + c2 * 30, 24, C.ink, 'center', 'b');
       text("Looks like phishing. Don't click it.", 640, 378, 17, C.red, 'center', 'b');
       ctx.globalAlpha = 1;
+    }
+    // the Superintendent's thank-you note (he is never shown; only his words on paper)
+    if (H.vipT > 0 && H.vip) {
+      var va = Math.max(0, Math.min(1, H.vipT * 2.5, (4.2 - H.vipT) * 5)); ctx.globalAlpha = va;
+      box(380, 190, 520, 210, '#fffaf0', { lw: 4, shadow: 10, edge: '#1f2f55', seed: 91 });
+      box(380, 190, 520, 44, '#1f2f55', { lw: 0, shadow: 0, edge: false, seed: 92 });
+      text('A NOTE FROM ' + H.vip.from, 640, 213, 19, '#f5c842');
+      text(H.vip.text, 640, 292, 50, C.ink, 'center', 'b');
+      text('+' + S2.HALL.BOSS_BONUS.toLocaleString() + ' points. The printer prints.', 640, 346, 20, C.green, 'center', 'b');
+      text('Now head for the doors on the right.', 640, 374, 15, C.ink, 'center', 'b');
+      ctx.globalAlpha = 1;
+    }
+    // Adan's boss-wing patter: what he says while he "helps", and the wind-up flag
+    if (H.boss && H.phase === 'run') {
+      var BA = H.boss.adan, aq = pj(BA.x, S2.ROW_Y[5] + 12, 0.95);
+      if (aq.x > 40 && aq.x < 1240) {
+        if (BA.wind > 0) { text('!', aq.x, aq.y - 44 - Math.abs(Math.sin(now * 20)) * 6, 44, '#d9472b'); }
+        else if (BA.sayT > 0 && BA.say) { box(aq.x - 100, aq.y - 40, 200, 30, '#fffaf0', { lw: 2, shadow: 3, seed: 14 }); text(BA.say, aq.x, aq.y - 25, 16, C.ink, 'center', 'b'); }
+      }
     }
     // side-scroll: level complete. The camera glides on right through the doors (render3d) while the WING CARD slides in
     // from the right and covers the screen (the next wing's name + the security tip); when the next level starts it slides
@@ -1457,7 +1501,7 @@
     ctx.fillStyle = '#2f5a99'; ctx.fillRect(-40, 250, 1360, 16); ctx.fillStyle = '#f5c842'; ctx.fillRect(-40, 268, 1360, 6);
     for (var dx = -40; dx < 1320; dx += 160) { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(dx, 0, 70, 250); } // lockers
     text('LEVEL ' + lvDone + ' CLEAR   +' + (250 * lvDone + (H.levelHits === 0 ? 150 * lvDone : 0)).toLocaleString() + (H.levelHits === 0 ? '  CLEAN' : ''), 640, 92, 24, '#a8e0a0', 'center', 'b');
-    text('NEXT:', 640, 150, 22, '#fffaf0', 'center', 'b');
+    text(lvDone === S.HALL.BOSS_LEVEL ? 'BACK TO THE HALLS:' : 'NEXT:', 640, 150, 22, lvDone === S.HALL.BOSS_LEVEL ? '#ffd23f' : '#fffaf0', 'center', 'b');
     text(wingName + '  >>', 640, 205, wingName.length > 24 ? 40 : 54, '#ffd23f');
     box(330, 318, 620, 180, '#fff3c2', { lw: 2.5, shadow: 6, edge: '#2a6fd6', seed: 71 });
     text('SECURITY TIP', 640, 344, 18, C.blue);

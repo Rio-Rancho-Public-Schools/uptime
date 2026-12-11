@@ -117,11 +117,22 @@
     // debug (hall-mash-hook): ?cable=N sets the charges; ?atdoor=1 stands Shiv on the first ticket door and presses once;
     // ?mashp=P (0..1) starts that fix already P full; ?zip=1 stands him on the near side and fires the hook (hold it with &freeze=)
     if (G.mode === 'hall' && params.get('cable') != null) G.s.hall.cable = +params.get('cable');
+    if (G.mode === 'hall' && params.get('tick5') === '1' && G.s.hall.ticket) G.s.hall.ticket.row = 5; // debug: the first ticket on a near-side door
     if (G.mode === 'hall' && (params.get('atdoor') === '1' || params.get('mashp'))) {
       var HD = G.s.hall, shd = G.s.shiv; G.bot = null; shd.col = HD.ticket.col; shd.row = HD.ticket.row; shd.hop = null; shd.invT = 9; shd.acted = true; S.actNow(G.s);
       if (params.get('mashp')) HD.fixT = S.HALL.FIX_TIME * (1 - +params.get('mashp'));
     }
     if (G.mode === 'hall' && params.get('zip') === '1') { var shz = G.s.shiv; G.bot = null; shz.col = 4; shz.row = 5; shz.hop = null; S.actNow(G.s); }
+    // debug (hall-boss): ?level=15 starts at the boss wing; ?boss=door stands Shiv on the printer door, ?boss=wind also starts Adan's wind-up
+    // at once, ?boss=mash starts stage 1 about two-thirds full, ?boss=win plays all three stages and shows the thank-you card
+    if (G.mode === 'hall' && G.s.hall.boss && params.get('boss')) {
+      var BQ = params.get('boss'), HB = G.s.hall, shb = G.s.shiv; G.bot = null; HB.boss.entered = true; HB.boss.throwT = 99;
+      function bossDoor() { shb.col = HB.ticket.col; shb.row = HB.ticket.row; shb.hop = null; shb.invT = 99; shb.stunT = 0; shb.acted = true; }
+      if (BQ === 'win') { for (var bst = 0; bst < HB.need; bst++) { bossDoor(); for (var bq = 0; bq < 900 && HB.done <= bst; bq++) { S.actNow(G.s, 'fix'); S.step(G.s); S.actNow(G.s, 'fix'); S.step(G.s); } } shb.col = HB.boss.col - 1; shb.row = 0; shb.invT = 99; }
+      else if (BQ === 'fly') { bossDoor(); shb.col = HB.boss.col - 2; HB.boss.throwT = 0; for (var bf = 0; bf < 900 && !(HB.boss.card && HB.boss.card.t > 0.22); bf++) S.step(G.s); }
+      else { bossDoor(); if (BQ === 'mash') { S.actNow(G.s); HB.fixT = HB.fixTotal * 0.35; } if (BQ === 'wind') { HB.boss.throwT = 0; shb.col = HB.boss.col; } }
+    }
+    if (G.mode === 'hall' && params.get('nobanner') === '1') G.s.hall.levelT0 = -30; // debug: hide the level-start banner (screenshots)
     if (G.mode === 'hall' && params.get('lives')) G.s.hall.lives = Math.max(1, Math.min(3, +params.get('lives')));
     if (G.mode === 'hall' && params.get('catch') === '1') { G.s.hall.card = S.ADAN_ASKS[0]; G.s.hall.cardT = 2.4; G.s.shiv.stunT = 0.9; G.s.shiv.hitKind = 'adan'; }
     G.state = 'play'; stateT = 0; acc = 0; hitstop = 0;
@@ -269,10 +280,14 @@
         case 'fixMash': sfx('ticket_tick', { vol: 0.5, rate: 0.9 + 0.5 * e.p }); break;
         case 'zipLand': sfx('plug_in', { vol: 0.7 }); break;
         case 'zip': sfx('paper_plane', { vol: 0.9, rate: 1.3 }); sfx('page_tear', { vol: 0.5 }); break;
-        case 'fixDone': sfx('stamp_closed'); sfx('plug_in', { vol: 0.6 }); UI.showCaption('FIXED: ' + e.problem + '. ' + e.fix, 3, 1); if (R.float) { R.float('+' + e.pts, e.x, e.y - 50, '#3c9a5f', 24); if (e.fast) R.float('SPEED FIX!', e.x, e.y - 95, '#d9472b', 30, 1.4); } if (e.streak === 6) UI.bark('shiv_streak'); break;
+        case 'fixDone': sfx('stamp_closed'); sfx('plug_in', { vol: 0.6 }); UI.showCaption('FIXED: ' + e.problem + '. ' + e.fix, 3, 1); if (R.doorPop) R.doorPop(e.fix, e.x, e.y < 400 ? 0 : 5); if (R.float) { R.float('+' + e.pts, e.x, e.y - 50, '#3c9a5f', 24); if (e.fast) R.float('SPEED FIX!', e.x, e.y - 95, '#d9472b', 30, 1.4); } if (e.streak === 6) UI.bark('shiv_streak'); break;
         case 'levelClear': sfx('round_won'); stop(80); break;
         case 'exitOpen': sfx('plug_in'); UI.showCaption('All fixed in this wing! The NEXT WING doors are open: head right.', 3, 1); break;
         case 'lifeLost': UI.sound('[coffee spilled]'); break;
+        case 'bossEnter': UI.showCaption(S.SUPER_NAME + ' is waiting. Fix the printer in 3 steps, and dodge the gift cards!', 5, 2); break;
+        case 'giftWind': sfx('phone_buzz', { vol: 0.5 }); break;
+        case 'giftHit': sfx('bonk'); if (R.float) R.float('GIFT CARD!', e.x, e.y - 70, '#d9472b', 28); break;
+        case 'bossWin': sfx('round_won'); sfx('stamp_closed'); if (R.float) R.float('+' + e.bonus, e.x, e.y - 120, '#3c9a5f', 34); break;
         case 'adanCatch': sfx('bonk'); sfx('phone_buzz', { vol: 0.6 }); UI.bark(ADAN_VO[Math.floor(Math.random() * ADAN_VO.length)], { boss: true }); break;
         case 'adanDash': sfx('boss_roll_in', { vol: 0.4 }); UI.sound('[chair wheels]'); break;
         case 'didntClick': sfx('streak_up'); if (R.float) R.float("DIDN'T CLICK IT! +150", e.x, e.y - 60, '#2a6fd6', 22); UI.bark('shiv_no', { boss: true }); break;

@@ -672,7 +672,7 @@ function drawHall(s, now) {
       if (E) card('hz', 'adan' + h.id).set(E, L / (E.aspect * E.hScale), h.dir > 0, false).at(wx(h.x), 0.27, wz(h.y + 12), 1);
     }
   }
-  if (s.mode === 'hall') drawChaser(s, now);
+  if (s.mode === 'hall') { drawChaser(s, now); drawBossRoom(s, now); }
   sweepHazards();
   for (const p of s.pickups) {
     const pc = p.kind === 'coffee' || p.kind === 'brew' ? R.paintItem('coffee') : p.kind === 'treat' ? R.paintTreat() : R.paintPickup(p.kind === 'stack' ? 'stub' : p.kind);
@@ -745,7 +745,7 @@ const WING_THEMES = [
   { wall: '#e9dfcf', stripe: '#5a3e2b', stripe2: '#c8a24a', lock: null, door: '#6b4a2e', plate: '#3a2618', floor: '#f4eee4',
     posters: ['QUIET PLEASE', 'SHHH...', 'FRONT OFFICE'], signs: ['LIBRARY', 'OFFICE', 'NURSE'] }
 ];
-let wingGroup = null, wingLevel = -1, exitParts = null, camLevel = -1;
+let wingGroup = null, wingLevel = -1, exitParts = null, camLevel = -1, bossParts = null, giftMesh = null, giftRing = null;
 const HALL_LEAD = 0.9; // camera look-ahead in Shiv's travel direction (world units)
 function disposeWing(o) {
   const seen = new Set();
@@ -837,7 +837,9 @@ function buildWing(s) {
   }
   for (let c = 0; c < cols; c++) {
     const x = wx(S.cellX(c));
-    if (doors.indexOf(c) >= 0) {
+    if (H.boss && c === H.boss.col) {
+      // the Superintendent's printer stands in this doorway (bossParts: animated by drawBossRoom)
+    } else if (doors.indexOf(c) >= 0) {
       add(new THREE.BoxGeometry(0.62, 1.0, 0.05), wood, x, 0.5, wallZ + 0.02, true);
       add(new THREE.BoxGeometry(0.52, 0.94, 0.04), doorM, x, 0.47, wallZ + 0.05, true);
       add(new THREE.PlaneGeometry(0.16, 0.3), glass, x + 0.1, 0.68, wallZ + 0.075);
@@ -920,6 +922,55 @@ function buildWing(s) {
   const glowP = add(new THREE.PlaneGeometry(ez[1] - ez[0], 1.4), glowM, x1 - 0.005, 0.7, (ez[0] + ez[1]) / 2); glowP.rotation.y = -Math.PI / 2;
   const arrows = [0, 5].map((r) => { const a = add(new THREE.PlaneGeometry(0.56, 0.4).rotateX(-Math.PI / 2), P('>>', 0.56, 0.4, '#3c9a5f', '#fffaf0', 150), wx(S.cellX(cols - 1)), groundY(S.ROW_Y[r]) + 0.014, wz(S.ROW_Y[r] + 10)); a.material.transparent = true; return a; });
   exitParts = { leaves, plLock, plOpen, glowM, arrows };
+
+  // ---- the Superintendent's office (hall-boss): a rug, the printer on its table, and him, seen only from BEHIND:
+  // a big chair back, shoulders, the back of his head, one arm out pointing at the jammed printer. No face, ever.
+  bossParts = null;
+  if (H.boss) {
+    const B = H.boss, px = wx(S.cellX(B.col)) + 0.2, sx = wx(B.superX), top = H_AISLE, zc = wz(350) - 0.12;
+    const MB = (hex) => { const m = new THREE.MeshBasicMaterial({ color: hex, toneMapped: false }); m.userData.own = true; return m; };
+    add(new THREE.PlaneGeometry(2.7, 0.52).rotateX(-Math.PI / 2), M('#7a2a2e', { paper: 2 }), (px + sx) / 2 + 0.1, top + 0.006, wz(350));
+    add(new THREE.PlaneGeometry(2.5, 0.44).rotateX(-Math.PI / 2), M('#a8484c', { paper: 2 }), (px + sx) / 2 + 0.1, top + 0.009, wz(350));
+    add(new THREE.PlaneGeometry(2.4, 0.26), P(S.hallWing(H.level).name, 2.4, 0.26, '#1f2f55', '#f5c842', 36), px - 0.45, 1.22, wallZ + 0.03);
+    // printer on a table against the wall
+    add(new THREE.BoxGeometry(1.05, 0.06, 0.3), wood, px, top + 0.46, wallZ + 0.19, true);
+    [-0.46, 0.46].forEach((k) => add(new THREE.BoxGeometry(0.06, 0.46, 0.06), wood, px + k, top + 0.23, wallZ + 0.19, true));
+    add(new THREE.BoxGeometry(0.9, 0.36, 0.26), M('#d9dce2', { paper: 2 }), px, top + 0.67, wallZ + 0.19, true);
+    add(new THREE.BoxGeometry(0.9, 0.05, 0.28), M('#9aa0aa'), px, top + 0.87, wallZ + 0.19, true);
+    add(new THREE.BoxGeometry(0.62, 0.02, 0.16), M('#ffffff'), px - 0.06, top + 0.9, wallZ + 0.27); // input tray
+    add(new THREE.BoxGeometry(0.62, 0.025, 0.14), M('#c9ccd3'), px, top + 0.55, wallZ + 0.36); // output tray
+    add(new THREE.BoxGeometry(0.2, 0.1, 0.02), M('#23262c'), px + 0.28, top + 0.74, wallZ + 0.33); // panel
+    const light = add(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 12).rotateX(Math.PI / 2), MB('#ff4a3a'), px + 0.2, top + 0.74, wallZ + 0.345);
+    const lcdTx = ['PAPER JAM', 'NO TONER', 'OFFLINE', 'PRINTING'], lcdBg = ['#b0262a', '#c46a12', '#2a6fd6', '#2e8b57'];
+    const lcd = lcdTx.map((tx, i) => { const m = add(new THREE.PlaneGeometry(0.17, 0.065), P(tx, 0.17, 0.065, lcdBg[i], '#ffffff', 52), px + 0.31, top + 0.745, wallZ + 0.332); m.visible = false; return m; });
+    const jam = new THREE.Group(); jam.position.set(px - 0.12, top + 0.95, wallZ + 0.2); g.add(jam); // crumpled page sticking out of the top
+    [[0, 0.12, 0.08, 0.16], [0.1, 0.07, -0.2, 0.2], [-0.08, 0.09, 0.3, 0.12]].forEach((q) => { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.26), M('#fffdf6', { paper: 3 })); sh.position.set(q[0], q[1] / 2, 0); sh.rotation.set(q[2], q[3], q[2] * 0.6); jam.add(sh); });
+    const toner = add(new THREE.BoxGeometry(0.18, 0.12, 0.12), M('#2a2d33'), px - 0.3, top + 0.67, wallZ + 0.4, true); // the toner drawer, pulled out
+    add(new THREE.BoxGeometry(0.06, 0.1, 0.1), M('#d9472b'), px - 0.3, top + 0.72, wallZ + 0.42);
+    const sheet = add(new THREE.BoxGeometry(0.46, 0.012, 0.34), M('#ffffff'), px, top + 0.57, wallZ + 0.44); sheet.visible = false; // the page that prints
+    const sheetTx = add(new THREE.PlaneGeometry(0.4, 0.16).rotateX(-Math.PI / 2), P('THANK YOU', 0.4, 0.16, '#fffdf6', '#2a2d33', 40), px, top + 0.58, wallZ + 0.44); sheetTx.visible = false;
+    // him: from behind. chair, then shoulders, head, arm
+    const cz = zc + 0.02, leather = M('#262a33', { paper: 2 }), suit = M('#1d2b4e', { paper: 2 });
+    add(new THREE.CylinderGeometry(0.3, 0.3, 0.035, 14), M('#15171c'), sx, top + 0.04, cz, true);
+    add(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 8), M('#8a8f98'), sx, top + 0.21, cz, true);
+    add(new THREE.BoxGeometry(0.66, 0.09, 0.5), leather, sx, top + 0.4, cz - 0.02, true);
+    const back = add(new RoundedBoxGeometry(0.74, 0.86, 0.13, 3, 0.05), leather, sx, top + 0.8, cz + 0.2, true);
+    add(new THREE.BoxGeometry(0.5, 0.42, 0.012), M('#343a46'), sx, top + 0.9, cz + 0.27); // tufted panel
+    [-1, 1].forEach((k) => { add(new THREE.BoxGeometry(0.09, 0.06, 0.4), leather, sx + k * 0.36, top + 0.62, cz - 0.02, true); add(new THREE.BoxGeometry(0.05, 0.22, 0.05), leather, sx + k * 0.36, top + 0.5, cz - 0.02); });
+    add(new THREE.BoxGeometry(0.98, 0.26, 0.3), suit, sx, top + 1.28, cz + 0.02, true); // shoulders
+    add(new THREE.BoxGeometry(0.86, 0.3, 0.26), suit, sx, top + 1.1, cz + 0.02, true); // upper back above the chair
+    add(new THREE.BoxGeometry(0.2, 0.08, 0.2), M('#f3f3f3'), sx, top + 1.46, cz + 0.03); // collar
+    add(new THREE.SphereGeometry(0.2, 16, 12), M('#3b3a3f', { paper: 2 }), sx, top + 1.65, cz + 0.02, true); // back of the head
+    [-1, 1].forEach((k) => add(new THREE.SphereGeometry(0.045, 8, 6), M('#c99a7a'), sx + k * 0.2, top + 1.62, cz + 0.02)); // ears
+    const arm = new THREE.Group(); arm.position.set(sx - 0.46, top + 1.3, cz + 0.08); g.add(arm); // his left arm (screen left): out toward the printer
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.45, 10).rotateZ(Math.PI / 2), suit); up.position.set(-0.22, 0, 0); up.castShadow = true; arm.add(up);
+    const fo = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.06, 0.34, 10).rotateZ(Math.PI / 2), suit); fo.position.set(-0.56, -0.02, 0); arm.add(fo);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), M('#c99a7a')); hand.position.set(-0.76, -0.03, 0); arm.add(hand);
+    const fing = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.2, 8).rotateZ(Math.PI / 2), M('#c99a7a')); fing.position.set(-0.88, -0.03, 0); arm.add(fing);
+    const rarm = add(new THREE.CylinderGeometry(0.07, 0.065, 0.55, 10).rotateZ(Math.PI / 2), suit, sx + 0.52, top + 0.7, cz + 0.05, true); rarm.rotation.z = 0.25; // the other arm, on the armrest
+    arm.rotation.z = -0.14;
+    bossParts = { light, lcd, jam, toner, sheet, sheetTx, arm, fing };
+  }
   // winter skin: paper snowflakes along the wall
   for (let x = x0 + 0.3; x < x1; x += 0.88) snowMeshes.push(add(new THREE.CircleGeometry(0.06 + (Math.round(x * 7) % 3) * 0.02, 6), M('#ffffff'), x, 1.3 + (Math.round(x * 5) % 3) * 0.05, wallZ + 0.02));
 }
@@ -941,6 +992,38 @@ function drawChaser(s, now) {
     const m = hazardModel(h); m.position.set(wx(C.x), groundY(y), wz(y + 12)); m.scale.x = C.dir >= 0 ? 1 : -1;
     const E = spriteE(H.cardT > 0 ? 'adan_boss_click' : 'adan_boss_idle'), L = HAZ_LEN.chaser * SC;
     if (E) card('hz', 'chaserAdan').set(E, L / (E.aspect * E.hScale), C.dir > 0, false).at(wx(C.x), groundY(y) + 0.27 + (C.dash ? Math.abs(Math.sin(now * 20)) * 0.05 : 0), wz(y + 12), 1);
+  }
+}
+
+// hall-boss: animate the printer by stage, the pointing arm, Adan on his chair, the gift card in the air and the floor ring
+function drawBossRoom(s, now) {
+  const H = s.hall, B = H.boss, P = bossParts;
+  if (!B || !P || wingLevel !== H.level) { if (giftMesh) giftMesh.visible = false; if (giftRing) giftRing.visible = false; return; }
+  const st = B.printed ? 3 : Math.min(2, H.done), blink = Math.sin(now * (B.printed ? 3 : 9)) > 0;
+  P.lcd.forEach((m, i) => { m.visible = i === st; });
+  P.jam.visible = !B.printed && st === 0; P.toner.visible = st === 1;
+  P.light.material.color.set(B.printed ? '#3cff8a' : st === 0 ? (blink ? '#ff4a3a' : '#5a1a14') : st === 1 ? (blink ? '#ffb02a' : '#5a3a10') : (blink ? '#4aa3ff' : '#12305a'));
+  P.sheet.visible = P.sheetTx.visible = B.printed; if (B.printed) { const k = Math.min(1, B.printT / 1.2); P.sheet.position.z = wz(312) + 0.44 + 0.22 * k; P.sheetTx.position.z = P.sheet.position.z; }
+  P.arm.rotation.z = -0.14 + (B.printed ? 0.5 : Math.sin(now * 5) * 0.04); P.fing.rotation.z = Math.sin(now * 10) * (B.printed ? 0 : 0.08);
+  // Adan on his office chair, on the near safe row
+  const A = B.adan, y = S.ROW_Y[5], h = { id: 'bossAdan', kind: 'chaser', dir: A.dir, variant: 0 };
+  const m = hazardModel(h); m.position.set(wx(A.x), groundY(y), wz(y + 12)); m.scale.x = A.dir >= 0 ? 1 : -1;
+  const pose = A.wind > 0 ? 'adan_boss_click' : (A.mode === 'give' && !A.moving ? 'adan_boss_laugh' : 'adan_boss_idle'), E = spriteE(pose), L = HAZ_LEN.chaser * SC;
+  if (E) card('hz', 'bossAdanCard').set(E, L / (E.aspect * E.hScale), A.dir > 0, false).at(wx(A.x), groundY(y) + 0.27 + (A.wind > 0 ? Math.abs(Math.sin(now * 24)) * 0.03 : 0), wz(y + 12), 1);
+  // the gift card and its landing ring
+  if (!giftMesh) {
+    const gm = new THREE.MeshBasicMaterial({ map: canvasTex((() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 80; const g = cv.getContext('2d'); g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 128, 80); g.fillStyle = '#d9472b'; g.fillRect(0, 0, 128, 22); g.fillStyle = '#2a2622'; g.font = '900 22px Arial Black,Impact,sans-serif'; g.textAlign = 'center'; g.fillText('GIFT', 64, 54); g.fillText('CARD', 64, 74); g.strokeStyle = '#2a2622'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 74); return cv; })()), toneMapped: false, side: THREE.DoubleSide });
+    giftMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.29), gm); giftMesh.renderOrder = 6; schoolGroup.add(giftMesh);
+    giftRing = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0.8, toneMapped: false, side: THREE.DoubleSide })); giftRing.renderOrder = 5; schoolGroup.add(giftRing);
+  }
+  const tg = A.wind > 0 ? A.tgt : (B.card ? { col: B.card.tcol, row: B.card.trow } : null);
+  giftRing.visible = !!tg;
+  if (tg) { const ty = S.ROW_Y[tg.row]; giftRing.position.set(wx(S.cellX(tg.col)), groundY(ty) + 0.02, wz(ty + 10)); const k = A.wind > 0 ? 1 + (1 - A.wind / S.HALL.BOSS_WIND) * -0.3 : 0.7; giftRing.scale.set(k, 1, k); giftRing.material.opacity = A.wind > 0 ? 0.45 + 0.4 * Math.abs(Math.sin(now * 16)) : 0.95; }
+  giftMesh.visible = !!B.card;
+  if (B.card) {
+    const c = B.card, f = Math.min(1, c.t / c.dur), ty = S.ROW_Y[c.trow], x0 = wx(c.fx), x1 = wx(S.cellX(c.tcol)), z0 = wz(y + 12), z1 = wz(ty + 10);
+    giftMesh.position.set(x0 + (x1 - x0) * f, groundY(y) + 0.5 + (groundY(ty) + 0.25 - groundY(y) - 0.5) * f + Math.sin(f * Math.PI) * 0.9, z0 + (z1 - z0) * f);
+    giftMesh.rotation.set(-0.5 + f * 4, 0, f * 9);
   }
 }
 function drawSchool(s, now) {

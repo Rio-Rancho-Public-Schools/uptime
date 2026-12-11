@@ -117,6 +117,28 @@
     ],
     SOFT: { kids: ['Excuse me!', 'Is it lunch yet?', 'Sorry!', 'Can I go to the nurse?'], ball: ['Heads up!'], mascot: ['GO TEAM!'] }
   };
+  // ---- THE VIP WING (hall-boss): HALL level BOSS_LEVEL is the Superintendent's office. SUPER_NAME is the ONE display name for him
+  // (title card, thank-you card, banner); change it here and nowhere else. He is only ever seen from behind.
+  var SUPER_NAME = 'THE SUPERINTENDENT', SUPER_WING = "SUPERINTENDENT'S OFFICE";
+  HALL.BOSS_LEVEL = 15;      // change this one number to move the boss
+  HALL.BOSS_COL = 42;        // the printer's door column (the wing is 52 columns long); his chair is at BOSS_COL + 2.4
+  HALL.BOSS_FIX_TIME = 3.0;  // seconds a stage fills on its own (mash faster)
+  HALL.BOSS_PRESS = 0.10;    // each press adds this fraction of a stage
+  HALL.BOSS_WIND = 0.6;      // Adan's telegraphed wind-up before he lobs a gift card
+  HALL.BOSS_FLIGHT = 0.45;   // flight time of the card
+  HALL.BOSS_EVERY = 3.2;     // seconds between throws (while Shiv is in the office zone)
+  HALL.BOSS_FIRST = 2.4;     // first throw this long after Shiv walks into the zone
+  HALL.BOSS_STUN = 0.8;      // a hit stuns Shiv this long...
+  HALL.BOSS_KNOCK = 0.5;     // ...and keeps this fraction of the stage progress (cancels it halfway)
+  HALL.BOSS_BONUS = 2000;
+  HALL.BOSS_STAGES = [
+    ['Printer: PAPER JAM', 'Pulled out the crumpled page.'],
+    ['Printer: out of TONER', 'Swapped in a fresh toner.'],
+    ['Printer says: OFFLINE', 'Plugged the network cable back in.']
+  ];
+  HALL.BOSS_THANKS = 'Thank you, Shiv.';
+  HALL.BOSS_GIVE = ['Gift card, sir?', 'A little gift card?', 'Free gift card!', 'Have a gift card!'];
+  function isBossLevel(lv) { return lv === HALL.BOSS_LEVEL; }
   var HALL_DOORS = [3, 5, 8, 11, 14, 16]; // not the edge columns: traffic enters there
   // side-scroll (phase hallpass-scroll): each level is one WING of the school, WING_COLS columns long (52 = 2.6 screens of
   // the old 20-column board). The camera follows Shiv; tickets are spread along the wing left to right; after the last fix
@@ -125,6 +147,7 @@
   var HALL_WINGS = ['MAIN HALL', 'SCIENCE WING', 'BAND & ARTS HALL', 'GYM CORRIDOR', 'CAFETERIA HALL', 'LIBRARY & FRONT OFFICE'];
   var HALL_FLOORS = ['', '2ND FLOOR', '3RD FLOOR', '4TH FLOOR'];
   function hallWing(lv) {
+    if (isBossLevel(lv)) return { theme: 5, cycle: 0, name: SUPER_WING, boss: true };
     var i = (lv - 1) % HALL_WINGS.length, cyc = Math.floor((lv - 1) / HALL_WINGS.length);
     return { theme: i, cycle: cyc, name: HALL_WINGS[i] + (cyc ? ' - ' + (HALL_FLOORS[cyc] || 'FLOOR ' + (cyc + 1)) : '') };
   }
@@ -142,7 +165,28 @@
     ['Printer prints blank pages', 'Pulled the tape off the new toner.'], ['Everything is in Spanish', 'Changed the language back. Gracias.'],
     ['Touchscreen ignores touches', 'Peeled off the plastic film.'], ["Can't find the file", 'It was on the desktop. Named "asdf".'],
     ['Laptop is hot and loud', 'Closed 47 browser tabs.'], ['Bell schedule TV frozen', 'Unplugged it. Counted to ten.'],
-    ['Webcam shows nothing', 'Slid the privacy cover open.']
+    ['Webcam shows nothing', 'Slid the privacy cover open.'],
+    // district school-tech life
+    ['Fixing NWEA testing', 'Kids were on the wrong tab. Fixed.'], ['NWEA testing starts in 5 minutes', 'Logged 28 kids in. Four times.'],
+    ["Chromebook cart won't charge", 'Plugged the cart into the wall.'], ['Smartboard is off by two inches', 'Recalibrated. Tapped the dots.'],
+    ['Doc camera sees only the ceiling', 'Turned its neck. Hello, desk.'], ['Gradebook is down on grade day', 'Waited. Everyone was in at once.'],
+    ["'Internet down' (Wi-Fi was off)", 'Flipped the Wi-Fi switch back on.'], ['Printer printing 400 lunch menus', 'Pressed cancel. Eleven times.'],
+    ['Teacher muted the whole meeting', 'Clicked the mic. Everyone cheered.'], ['Every hall clock says a new time', 'Synced them. Lunch is lunch again.'],
+    ['Projector bulb is "warming up"', 'Waited 90 seconds. Seriously.'], ["Sub can't log in to anything", 'Gave the sub a guest login.'],
+    ['Student "lost" the whole project', 'It was in the Recycle Bin.'], ['Lab computers say Update Pending', 'Restarted. 412 days of updates ran.'],
+    ['Paper cup tower is tipping', 'Took the top 20 cups. Phew.'], ['A goat is chewing the cable', 'Gave the goat a snack. Re-plugged.'],
+    // callbacks to the cartoon episodes
+    ['Help desk asks for my text code', 'Never share it. Called the wall number.'], ['Page says "prove you are human"', 'Closed it. Real sites never paste.'],
+    ['Laptop sent NO HOMEWORK EVER', 'Locked it: Windows key + L.'], ['Email from "Dave" with a button', 'Called the real Dave. He sent nothing.'],
+    ['Voicemail wants the staff list', 'Called back on the number we know.'], ['Free PDF reader! Install now!', 'Asked the help desk. Nope.'],
+    ['One password for donuts + work', 'Made a new one. Not BISCUIT2.'], ['Poster: FREE PIZZA, SCAN ME', 'Covered the code. No pizza. Sorry.'],
+    ['Student work forwarded to Gmail', 'Deleted it. Work stays at work.'], ['Grades sent to every Pat', 'Sent to the right Pat. Just one.'],
+    ['Doc open to anyone with the link', 'Set it to RESTRICTED. The llama left.'], ['Video says send $40, get $80', 'Closed it. The math was wrong too.'],
+    ['Password on a sticky note', 'Peeled it off. GoatNando ate it.'], ['Forty copies left in the tray', 'Picked them up. Face down this time.'],
+    ['Clicked LATER for 412 days', 'Clicked NOW. The patch landed.'], ['Email says: buy gift cards', 'Walked to his door. Not him.'],
+    ['Robot wrote its own password', 'Locked it. One espresso. Just one.'], ['Kris locked every screen in 3 s', 'Tyrus turned the dial back.'],
+    ['The V key is missing!', 'Tyrus put a V back. Very nice.'], ['Password under the keyboard', 'Moved it somewhere only you know.']
+
   ];
   var HALL_TIPS = [
     'Hover before you click: check where a link really goes.', "Never approve a sign-in you didn't start.",
@@ -157,15 +201,15 @@
   function hallSpeed(lv) { return Math.min(HALL.CAP_SPEED, 1 + HALL.SPEED_STEP * (lv - 1)); }
   function hallDens(lv) { return Math.min(HALL.CAP_DENS, 1 + HALL.DENS_STEP * (lv - 1)); }
   function hallRush(lv) { return Math.min(180, 130 + 5 * lv); }
-  function hallNeed(lv) { return Math.min(5, 3 + Math.floor((lv - 1) / 3)); }
+  function hallNeed(lv) { if (isBossLevel(lv)) return HALL.BOSS_STAGES.length; return Math.min(5, 3 + Math.floor((lv - 1) / 3)); }
   function hallKinds(lv, lane) { var o = []; for (var i = 0; i < HALL.KINDS.length; i++) { var K = HALL.KINDS[i]; if (K.lane === lane && K.at <= lv) o.push(K); } return o; }
   // the edge telegraph (render draws a "!" chevron): which lanes have a spawn due within HALL.TELEGRAPH s, and from which side
   function hallIncoming(s) { var o = []; if (!s.hall) return o; for (var ln = 1; ln <= 4; ln++) { if (s.laneT[ln] <= HALL.TELEGRAPH && hallLaneKinds(s, ln).length) o.push({ lane: ln, dir: HALL.LANE[ln].dir }); } if (s.hall.adanLevel && s.hall.rushT <= HALL.TELEGRAPH) o.push({ lane: 3, dir: s.hall.rushN % 2 === 0 ? 1 : -1, adan: true }); return o; }
   function hallLaneKinds(s, lane) { return (s.hall.adanLevel && lane === 3) ? [] : hallKinds(s.hall.level, lane); }
   function hallParams(lv) {
     var lanes = 0, perMin = 0, spd = 0;
-    for (var ln = 1; ln <= 4; ln++) if (hallKinds(lv, ln).length && !(lv % 5 === 0 && ln === 3)) { lanes++; perMin += 60 / (HALL.LANE[ln].every / hallDens(lv)); spd += HALL.LANE[ln].speed * hallSpeed(lv); }
-    return { speed: hallSpeed(lv), density: hallDens(lv), lanes: lanes, spawnsPerMin: perMin, meanSpeed: lanes ? spd / lanes : 0, need: hallNeed(lv), adan: lv % 5 === 0 };
+    for (var ln = 1; ln <= 4; ln++) if (hallKinds(lv, ln).length && !(lv % 5 === 0 && !isBossLevel(lv) && ln === 3)) { lanes++; perMin += 60 / (HALL.LANE[ln].every / hallDens(lv)); spd += HALL.LANE[ln].speed * hallSpeed(lv); }
+    return { speed: hallSpeed(lv), density: hallDens(lv), lanes: lanes, spawnsPerMin: perMin, meanSpeed: lanes ? spd / lanes : 0, need: hallNeed(lv), adan: lv % 5 === 0 && !isBossLevel(lv), boss: isBossLevel(lv) };
   }
   function hallSpawn(s, dt) {
     var H = s.hall, dens = hallDens(H.level);
@@ -199,13 +243,19 @@
   }
   function hallStartLevel(s, lv) {
     var H = s.hall, sh = s.shiv;
-    H.level = lv; H.need = hallNeed(lv); H.done = 0; H.fixT = 0; H.cable = HALL.CABLE_START; H.hookBuf = 0; H.phase = 'run'; H.levelHits = 0; H.adanLevel = lv % 5 === 0;
+    H.level = lv; H.need = hallNeed(lv); H.done = 0; H.fixT = 0; H.cable = HALL.CABLE_START; H.hookBuf = 0; H.phase = 'run'; H.levelHits = 0; H.adanLevel = lv % 5 === 0 && !isBossLevel(lv); H.fixTotal = HALL.FIX_TIME; H.fixStep = HALL.FIX_PRESS; H.boss = null; H.vip = null; H.vipT = 0;
     H.rushT = 2.5; H.used = []; H.ticket = null; H.levelT0 = s.t; H.levelLost = H.lost; H.levelCatches = H.catches; H.levelHits0 = s.stats.hits;
     sh.col = 1; sh.row = 5; sh.hop = null; sh.queued = null; sh.route = []; sh.carry = null; sh.stunT = 0; sh.invT = 1.0; sh.acted = true;
     sh.crossFrom = 5; sh.crossClean = true; sh.bubble = null; sh.face = 1;
     H.exitOpen = false; H.wing = hallWing(lv); s.pickups = [];
+    if (isBossLevel(lv)) {
+      var pcol = HALL.BOSS_COL, sx0 = cellX(pcol);
+      H.fixTotal = HALL.BOSS_FIX_TIME; H.fixStep = HALL.BOSS_PRESS;
+      H.boss = { col: pcol, printerX: sx0, superX: cellX(pcol) + 2.4 * CELL, stage: 0, throwT: HALL.BOSS_FIRST, entered: false, hits: 0, throws: 0, printed: false, printT: 0,
+        adan: { x: cellX(pcol) + 2.4 * CELL + 40, dir: -1, mode: 'give', modeT: 3.0, wind: 0, tgt: null, say: null, sayT: 0, moving: false }, card: null, wins: 0 };
+    }
     hallPrefill(s);
-    H.chaser = (lv >= 2 && !H.adanLevel) ? { x: -60, row: 5, cool: 3.0, dash: null, tail: false, waitT: 0, speed: Math.min(150, 70 + 8 * (lv - 2)), dir: 1 } : null;
+    H.chaser = (lv >= 2 && !H.adanLevel && !H.boss) ? { x: -60, row: 5, cool: 3.0, dash: null, tail: false, waitT: 0, speed: Math.min(150, 70 + 8 * (lv - 2)), dir: 1 } : null;
     hallNewTicket(s);
     var fresh = null; for (var i = 0; i < HALL.KINDS.length; i++) if (HALL.KINDS[i].at === lv) fresh = HALL.KINDS[i].name;
     ev(s, 'levelStart', { level: lv, need: H.need, fresh: fresh, adan: H.adanLevel, chase: !!H.chaser, wing: H.wing.name });
@@ -229,6 +279,13 @@
   // tickets are spread along the wing: the wing's doors are cut into `need` stretches, ticket k is on a door in stretch k
   function hallNewTicket(s) {
     var H = s.hall, row = H.done % 2 === 0 ? 0 : 5, col, pi, guard = 0;
+    if (H.boss) { // the VIP wing: three stages at the one printer door
+      var st = HALL.BOSS_STAGES[Math.min(H.done, HALL.BOSS_STAGES.length - 1)];
+      H.boss.stage = H.done;
+      H.ticket = { col: H.boss.col, row: 0, p: -1 - H.done, id: s.nextId++, problem: st[0], fix: st[1], boss: true };
+      ev(s, 'ticket', { x: cellX(H.boss.col), y: ROW_Y[0], problem: H.ticket.problem });
+      return;
+    }
     var D = hallDoors(bc(s)), n = H.need, k = Math.min(H.done, n - 1), a = Math.floor(k * D.length / n), b = Math.max(a + 1, Math.floor((k + 1) * D.length / n));
     col = D[Math.min(D.length - 1, a + rint(s, b - a))];
     do { pi = rint(s, HALL_FIXES.length); } while (H.used.indexOf(pi) >= 0 && guard++ < 60);
@@ -247,11 +304,11 @@
     if (mode === 'hook' && onDoor) return false;
     if (!onDoor) return mode === 'fix' ? false : hallHook(s);
     if (H.fixT <= 0) {
-      H.fixT = HALL.FIX_TIME; H.fixAge = 0; H.fixPresses = 0;
+      H.fixT = H.fixTotal; H.fixAge = 0; H.fixPresses = 0;
       ev(s, 'fixStart', { x: cellX(T.col), y: ROW_Y[T.row], problem: T.problem });
     }
-    H.fixPresses++; H.fixT -= HALL.FIX_PRESS * HALL.FIX_TIME;
-    ev(s, 'fixMash', { x: cellX(T.col), y: ROW_Y[T.row], p: 1 - Math.max(0, H.fixT) / HALL.FIX_TIME });
+    H.fixPresses++; H.fixT -= H.fixStep * H.fixTotal;
+    ev(s, 'fixMash', { x: cellX(T.col), y: ROW_Y[T.row], p: 1 - Math.max(0, H.fixT) / H.fixTotal });
     if (H.fixT <= 0) H.fixT = 1e-6; // the bar is full: the next step finishes it (so the 'fixDone' event comes out of step like every other event)
     return true;
   }
@@ -285,6 +342,11 @@
     if (H.done >= H.need) {
       // the last ticket opens the exit; Adan keeps coming until Shiv is through the doors
       H.phase = 'exit'; H.exitOpen = true; H.ticket = null;
+      if (H.boss) { // the printer prints; he says thank you; the wing's doors open
+        H.boss.printed = true; H.boss.printT = 0; H.boss.card = null; H.vip = { from: SUPER_NAME, text: HALL.BOSS_THANKS }; H.vipT = 4.2;
+        addScore(s, HALL.BOSS_BONUS); s.stats.deliveries++;
+        ev(s, 'bossWin', { from: SUPER_NAME, text: HALL.BOSS_THANKS, bonus: HALL.BOSS_BONUS, x: cellX(H.boss.col), y: ROW_Y[0], hits: H.boss.hits });
+      }
       ev(s, 'exitOpen', { x: cellX(bc(s) - 1), done: H.done, need: H.need });
     } else hallNewTicket(s);
   }
@@ -353,9 +415,67 @@
       ev(s, 'didntClick', { x: cellX(s.shiv.col), y: ROW_Y[r] });
     }
   }
+
+  // ---- the VIP wing. Adan on his office chair patrols between the Superintendent's chair ("giving" him gift cards) and Shiv;
+  // every HALL.BOSS_EVERY s he stops, winds up for HALL.BOSS_WIND s (a ring is drawn where the card will land), and lobs a card
+  // that lands HALL.BOSS_FLIGHT s later. Shiv is hit only if he is still on that square when it lands (a hop away dodges it).
+  function bossShivSquare(s) {
+    var sh = s.shiv, hp = sh.hop;
+    if (!hp) return { col: sh.col, row: sh.row, zip: false };
+    var late = hp.t / hp.dur >= 0.5;
+    return { col: late ? hp.tc : hp.fc, row: late ? hp.tr : hp.fr, zip: !!hp.zip };
+  }
+  function bossGiftHit(s) {
+    var H = s.hall, B = H.boss, sh = s.shiv, sq = bossShivSquare(s);
+    sh.hop = null; sh.queued = null; sh.route = []; sh.col = sq.col; sh.row = sq.row;
+    sh.stunT = HALL.BOSS_STUN; sh.invT = HALL.BOSS_STUN + 0.5; sh.soft = true; sh.hitKind = 'gift'; sh.crossClean = false;
+    sh.bubble = ['A gift card!', 'Ow. Rewards.', 'Not a gift card...'][B.hits % 3];
+    var before = H.fixT > 0 ? 1 - H.fixT / H.fixTotal : 0;
+    if (H.fixT > 0) H.fixT = H.fixTotal * (1 - before * HALL.BOSS_KNOCK); // cancel the progress halfway
+    H.streak = 0; B.hits++; H.levelHits++;
+    ev(s, 'giftHit', { x: cellX(sq.col), y: ROW_Y[sq.row], before: before, after: H.fixT > 0 ? 1 - H.fixT / H.fixTotal : 0 });
+  }
+  function updateHallBoss(s, dt) {
+    var H = s.hall, B = H.boss, sh = s.shiv, A = B.adan; if (!B) return;
+    var sx = shivX(s), inZone = sx > B.printerX - 680 && H.phase === 'run';
+    if (H.phase === 'exit' || B.printed) { A.wind = 0; A.tgt = null; B.card = null; } // he is done: no more cards once the printer has printed
+    if (B.printed) B.printT += dt;
+    if (!B.entered && inZone) { B.entered = true; B.throwT = HALL.BOSS_FIRST; ev(s, 'bossEnter', { from: SUPER_NAME }); }
+    // Adan's patrol
+    if (A.sayT > 0) A.sayT -= dt;
+    if (A.wind > 0) {
+      A.wind -= dt; A.moving = false;
+      if (A.wind <= 0) { B.card = { t: 0, dur: HALL.BOSS_FLIGHT, fx: A.x, tcol: A.tgt.col, trow: A.tgt.row }; B.throws++; ev(s, 'giftThrow', { x: A.x, tx: cellX(A.tgt.col), trow: A.tgt.row }); A.tgt = null; }
+    } else {
+      A.modeT -= dt;
+      if (A.modeT <= 0) { A.mode = A.mode === 'give' ? 'chase' : 'give'; A.modeT = A.mode === 'give' ? 2.4 : 3.2; if (A.mode === 'give') { A.say = HALL.BOSS_GIVE[rint(s, HALL.BOSS_GIVE.length)]; A.sayT = 2.0; } }
+      var goal = A.mode === 'give' ? B.superX - 52 : Math.max(B.printerX - 520, Math.min(bw(s) - 140, sx + (A.x < sx ? -300 : 300)));
+      var dx = goal - A.x; A.moving = Math.abs(dx) > 4;
+      if (A.moving) { A.dir = dx > 0 ? 1 : -1; A.x += Math.max(-130 * dt, Math.min(130 * dt, dx)); }
+    }
+    // the throw timer runs only while Shiv is in the office zone, a card is not already in the air and the printer is not done
+    if (inZone && !B.printed && !B.card && A.wind <= 0 && sh.stunT <= 0) {
+      B.throwT -= dt;
+      if (B.throwT <= 0) {
+        var sq = bossShivSquare(s);
+        A.wind = HALL.BOSS_WIND; A.tgt = { col: sq.col, row: sq.row }; A.sayT = 0;
+        B.throwT = HALL.BOSS_EVERY * (0.9 + 0.2 * rand(s)) * (s.relaxed ? 1.3 : 1);
+        ev(s, 'giftWind', { x: A.x, tx: cellX(sq.col), trow: sq.row });
+      }
+    }
+    if (B.card) {
+      B.card.t += dt;
+      if (B.card.t >= B.card.dur) {
+        var c = B.card, sq2 = bossShivSquare(s), hit = !B.printed && !sq2.zip && sq2.col === c.tcol && sq2.row === c.trow && sh.invT <= 0 && sh.stunT <= 0;
+        B.card = null;
+        if (hit) bossGiftHit(s); else ev(s, 'giftMiss', { x: cellX(c.tcol), y: ROW_Y[c.trow] });
+      }
+    }
+  }
   function updateHall(s, dt) {
     var H = s.hall, sh = s.shiv;
     if (H.cardT > 0) H.cardT -= dt;
+    if (H.vipT > 0) H.vipT -= dt;
     if (H.phase === 'clear') {
       sh.invT = Math.max(sh.invT, 0.5);
       H.clearT -= dt; if (H.clearT <= 0) hallStartLevel(s, H.level + 1);
@@ -367,10 +487,13 @@
     if (H.hookBuf > 0) { H.hookBuf -= dt; if (!sh.hop && sh.stunT <= 0 && !sh.queued) { H.hookBuf = 0; hallHook(s); } }
     if (H.fixT > 0) {
       var T = H.ticket;
-      if (sh.hop || sh.stunT > 0 || !T || sh.col !== T.col || sh.row !== T.row) { H.fixT = 0; ev(s, 'fixCancel', {}); }
+      var giftStun = sh.stunT > 0 && sh.hitKind === 'gift' && !sh.hop; // a gift-card hit only knocks the progress back, it does not cancel the fix
+      if (giftStun && T && sh.col === T.col && sh.row === T.row) { /* paused while stunned */ }
+      else if (sh.hop || sh.stunT > 0 || !T || sh.col !== T.col || sh.row !== T.row) { H.fixT = 0; ev(s, 'fixCancel', {}); }
       else { H.fixAge += dt; H.fixT -= dt; if (H.fixT <= 0) hallFixed(s); }
     }
     updateChaser(s, dt);
+    if (H.boss) updateHallBoss(s, dt);
   }
   var QUESTIONS = ['Hey, quick question...', 'Is the Wi-Fi down?', "Printer's jammed again.", 'My board is frozen!',
     'Did you get my email?', 'It was like this when I got here.'];
@@ -1800,7 +1923,7 @@
     callNext: callNext, actNow: actNow, checkCollisions: checkCollisions, exposedRows: exposedRows, hazHalf: hazHalf,
     SHIV_HALF: SHIV_HALF, HAZ_INSET: HAZ_INSET, HOP_TIME: HOP_TIME, HOP_GRACE: HOP_GRACE, HOP_OUT: HOP_OUT, DWELL: DWELL, posAt: posAt, rowSafe: rowSafe, shivX: shivX, shivRowNow: shivRowNow, cellX: cellX,
     padByCol: padByCol, spawnEnemy: spawnEnemy, debugBuild: function (st, pad, kind) { st.towers[pad] = newTower(st, kind, 0); }, hallMult: hallMult, streakMult: streakMult, startAt: startAt, finish: finish, rankFor: rankFor,
-    HALL: HALL, HALL_DOORS: HALL_DOORS, HALL_FIXES: HALL_FIXES, HALL_TIPS: HALL_TIPS, ADAN_ASKS: ADAN_ASKS, hallParams: hallParams, hallSpeed: hallSpeed,
+    HALL: HALL, SUPER_NAME: SUPER_NAME, isBossLevel: isBossLevel, HALL_DOORS: HALL_DOORS, HALL_FIXES: HALL_FIXES, HALL_TIPS: HALL_TIPS, ADAN_ASKS: ADAN_ASKS, hallParams: hallParams, hallSpeed: hallSpeed,
     hallDens: hallDens, hallIncoming: hallIncoming, hallStartLevel: hallStartLevel, chaserY: chaserY,
     HALL_WINGS: HALL_WINGS, hallWing: hallWing, hallDoors: hallDoors, boardCols: bc, boardW: bw
   };
