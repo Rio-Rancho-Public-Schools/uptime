@@ -196,6 +196,7 @@
       case 'cant': float(e.reason === 'one' ? 'ONLY ONE TYRUS' : 'NEED ' + e.need, e.x, e.y - 90, C.orange, 20); break;
       case 'locked': float('WAVE ' + e.wave, e.x, e.y - 90, C.orange, 20); break;
       case 'bonk': float('?', e.x + 18, e.y - 100, C.orange, 30, 0.6); break;
+      case 'zipLand': part(e.x, e.y + 24, 10, 'dust', 'rgba(150,130,100,.8)'); part(e.x, e.y + 20, 4, 'spark', '#4aa3ff'); break;
       case 'streak': if (e.n >= 3) float(e.n >= 6 ? 'x3 STREAK' : 'x2 STREAK', e.x, e.y - 110, C.blue, 18); break;
       case 'land': lastLand = performance.now(); if (!opts.reduced) part(e.x, e.y + 24, 2, 'dust', 'rgba(120,100,80,.6)'); break;
       case 'drop': float('DROPPED', e.x, e.y - 60, C.orange, 18); break;
@@ -519,6 +520,7 @@
     ctx.save(); ctx.translate(x, y + bob);
     if (p.kind === 'stub') { paper([-14, -9, 14, -9, 12, -3, 14, 3, 14, 9, -14, 9], '#ffd28a'); ctx.setLineDash([2, 2]); ctx.strokeStyle = '#a2723a'; ctx.beginPath(); ctx.moveTo(6, -9); ctx.lineTo(6, 9); ctx.stroke(); ctx.setLineDash([]); text('5', -3, 0, 12, C.ink); }
     else if (p.kind === 'pizza') { box(-16, -12, 32, 24, '#fbfbf6'); ctx.strokeStyle = '#bbb'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -16); ctx.quadraticCurveTo(-2, -24, -8, -30); ctx.stroke(); text('PIZZA', 0, 1, 8, C.red, 'center', 'b'); }
+    else if (p.kind === 'spool') { circ(0, 0, 15, '#4aa3ff', '#2a2622'); circ(0, 0, 8, '#fffaf0', '#2a2622'); circ(0, 0, 3, '#2a2622'); ctx.strokeStyle = '#2a2622'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(13, 6); ctx.quadraticCurveTo(24, 12, 20, -2); ctx.stroke(); text('CABLE', 0, 24, 9, C.blue, 'center', 'b'); }
     else if (p.kind === 'bell') { paper([-10, 8, -7, -8, 0, -13, 7, -8, 10, 8], '#d4a73a'); circ(0, 10, 3, '#8a6a1c'); }
     ctx.restore(); ctx.globalAlpha = 1;
     if (Math.floor(now * 2 + p.col) % 3 === 0) drawStar(x + 14, y - 12 + bob, 4, 1.6, 4, '#fff');
@@ -1352,13 +1354,33 @@
         text(String(room), tq.x, tq.y + 10 + bt, 11, C.ink, 'center', 'b');
       }
       var on = !sh.hop && sh.col === T.col && sh.row === T.row && sh.stunT <= 0, hq0 = pj(S2.shivX(s), S2.ROW_Y[sh.row] + 12, 1.3);
-      if (H.fixT > 0) {
-        var f = 1 - H.fixT / S2.HALL.FIX_TIME; box(hq0.x - 56, hq0.y - 26, 112, 20, '#2a2622', { lw: 1, shadow: 2, seed: 4 }); box(hq0.x - 54, hq0.y - 24, 108 * f, 16, '#3c9a5f', { lw: 0, shadow: 0, edge: false, seed: 6 });
-        text('FIXING...', hq0.x, hq0.y - 16, 12, '#fff', 'center', 'b');
-      } else if (on) { box(hq0.x - 66, hq0.y - 30, 132, 26, '#2a6fd6', { lw: 1.5, shadow: 3, seed: 92 }); text((ACTKEY + ' to fix').toUpperCase(), hq0.x, hq0.y - 17, 15, '#fff', 'center', 'b'); }
+      if (on) {
+        // MASH TO FIX: the bar fills on its own, every Space / E press (or tap of FIX) pushes it on
+        var mf = H.fixT > 0 ? 1 - H.fixT / S2.HALL.FIX_TIME : 0, pulse = 1 + Math.sin(now * 18) * 0.04, mk = ACTKEY === 'tap Shiv' ? 'MASH FIX!' : 'MASH SPACE!';
+        var bx = hq0.x - 96, by = sh.row === 0 ? pj(S2.shivX(s), S2.ROW_Y[0] + 12, 0).y + 12 : hq0.y - 74; // far-side door: below his feet (his head is at the top of the screen)
+        box(bx, by, 192, 66, '#2a6fd6', { lw: 2, shadow: 4, seed: 92 });
+        text(mk, hq0.x, by + 19 * pulse - 2, Math.round(26 * pulse), '#fff', 'center', 'b');
+        text(ACTKEY === 'tap Shiv' ? 'tap FIX as fast as you can' : 'or press E', hq0.x, by + 38, 12, '#dbe8ff', 'center', 'b');
+        box(bx + 10, by + 46, 172, 14, '#2a2622', { lw: 1, shadow: 0, seed: 4 });
+        if (mf > 0.01) box(bx + 11, by + 47, 170 * mf, 12, mf > 0.75 ? '#7bd36a' : '#3c9a5f', { lw: 0, shadow: 0, edge: false, seed: 6 });
+        if (H.fixT <= 0) text('first press starts the fix', hq0.x, sh.row === 0 ? by + 80 : by - 10, 12, C.ink, 'center', 'b');
+      }
+    }
+    // CABLE HOOK: the patch cable from Shiv's hand to the hook on the wall, drawn while he zips across the lanes
+    if (sh.hop && sh.hop.zip) {
+      var zh = sh.hop, zf = Math.min(1, zh.t / zh.dur), zy = S2.ROW_Y[zh.fr] + (S2.ROW_Y[zh.tr] - S2.ROW_Y[zh.fr]) * zf, zx = S2.cellX(zh.tc);
+      var zh0 = pj(zx, zy + 12, 0.75), zk = zh.tr === 0 ? pj(zx, 318, 1.22) : pj(zx, 700, 0.55), zr = Math.min(1, zf * 5);
+      var ex = zh0.x + (zk.x - zh0.x) * zr, ey = zh0.y + (zk.y - zh0.y) * zr, sag = 26 * (1 - zf);
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = '#2a2622'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(zh0.x, zh0.y); ctx.quadraticCurveTo((zh0.x + ex) / 2 + 10, (zh0.y + ey) / 2 + sag, ex, ey); ctx.stroke();
+      ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(zh0.x, zh0.y); ctx.quadraticCurveTo((zh0.x + ex) / 2 + 10, (zh0.y + ey) / 2 + sag, ex, ey); ctx.stroke();
+      ctx.restore();
+      box(ex - 11, ey - 9, 22, 18, '#d9d4c4', { lw: 2, shadow: 2, seed: 77 }); box(ex - 5, ey - 5, 10, 10, '#2a6fd6', { lw: 1, shadow: 0, seed: 78 });
+      text('ZIP!', zh0.x + 52, zh0.y - 24, 16, '#2a6fd6', 'center', 'b');
     }
     // a bump: what the kid / ball / mascot / Adan said, over Shiv
     if (sh.stunT > 0 && sh.bubble && !(H.cardT > 0 && sh.hitKind === 'adan')) { var sq = pj(S2.shivX(s), S2.ROW_Y[sh.row] + 12, 1.5); box(sq.x - 90, sq.y - 34, 180, 30, '#fffaf0', { lw: 2, shadow: 3, seed: 12 }); text(sh.bubble, sq.x, sq.y - 19, 16, C.ink, 'center', 'b'); }
+    if (ui.tutorialText) drawTutorial(ui.tutorialText, 592); // low on the near wall: clear of the door tickets and the lanes
     // HUD strip
     box(10, 654, 1260, 58, '#fffaf0', { lw: 2.5, shadow: 5, seed: 3 });
     text('LEVEL ' + H.level, 24, 683, 26, C.ink, 'left');
@@ -1390,6 +1412,10 @@
     text('STREAK ' + H.streak, 862, 683, 18, H.streak >= 3 ? C.blue : C.ink, 'left');
     text(s.score.toLocaleString(), 1062, 683, 24, C.ink, 'right');
     for (var lv = 0; lv < S2.HALL.LIVES; lv++) cup(1092 + lv * 60, 682, lv < H.lives);
+    // the cable-hook chip (charges left; greyed at 0): E fires it when he is not on a ticket door
+    var hk = H.cable > 0, hkey = ACTKEY === 'tap Shiv' ? 'HOOK' : 'E';
+    box(12, 6, 214, 30, hk ? '#2a6fd6' : '#8d8f96', { lw: 2, shadow: hk ? 4 : 1, seed: 95 });
+    text(hkey + ': CABLE HOOK x' + H.cable, 119, 21, 16, hk ? '#fff' : '#dcdde0', 'center', 'b');
     // level start banner
     var age = s.t - H.levelT0;
     if (H.phase === 'run' && age > 0.55 && age < 3.1) { age -= 0.5;

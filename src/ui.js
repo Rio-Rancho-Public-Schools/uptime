@@ -77,6 +77,12 @@
   UI.resetCaptions = function () { capQ = null; capT = 0; UI.caption = null; barkFree = 0; };
 
   UI.tutorial = function (s) {
+    // HALL PASS level 1: the one-time cable-hook tip on the same tip line (after the level banner, until he uses the hook or ~12 s pass)
+    if (s.mode === 'hall') {
+      var H = s.hall, show = H.level === 1 && !H.hookUsed && H.hookTipT > 3.2 && H.hookTipT < 15.5 && !lsGet('uptime.hookTipDone', false);
+      if (H.level === 1 && (H.hookUsed || H.hookTipT >= 15.5) && !lsGet('uptime.hookTipDone', false)) lsSet('uptime.hookTipDone', true);
+      UI.tutorialText = show ? 'Stuck in traffic? Press E to zip across with your cable hook (1 per wing)' : null; return;
+    }
     // upgrade-guidance: the one-time tip after wave 1 (sim s.nudge) rides the same tutorial line
     if (!s.tutorial) { UI.tutorialText = s.nudge && s.nudge.on ? 'Tip: grab COFFEE from the closet and plug it into a tower to upgrade it' : null; return; }
     var sh = s.shiv;
@@ -124,7 +130,8 @@
     var p = open('howto');
     p.appendChild(el('h2', '', 'HOW TO PLAY'));
     p.appendChild(el('div', 'hallhow',
-      '<h3>HALL PASS (the main mode)</h3><p>You are Shiv, the IT guy. A <b>fix-it ticket</b> lights up at a classroom door. <b>Hop</b> across the hallway (one arrow press = one hop), stand on the lit door and press <b>E</b> (or tap Shiv) to fix it. The next ticket lights up on the other side. Fix them all to clear the level and get a security tip.</p>' +
+      '<h3>HALL PASS (the main mode)</h3><p>You are Shiv, the IT guy. A <b>fix-it ticket</b> lights up at a classroom door. <b>Hop</b> across the hallway (one arrow press = one hop), stand on the lit door and press <b>Space</b> (or <b>E</b>) to start the fix, then <b>mash it</b>: the bar fills by itself, but every press pushes it along, so quick fingers finish faster (under 0.8 s is a SPEED FIX bonus). The next ticket lights up on the other side. Fix them all to clear the level and get a security tip.</p>' +
+      '<p><b>Cable hook:</b> stuck in traffic? When you are not on a ticket door, press <b>E</b> to fire a patch cable and zip across all four lanes to the other side, safe from everything on the way. You get 1 per wing; grab a <b>cable spool</b> in the hall for another (max 2).</p>' +
       '<p>Carts, buffers, the lunch cart, the tuba line and friends cost a <b>coffee cup</b> (3 cups, then you are out). Kids, the ball and the mascot only bump you. The strip under each thing is exactly what hits you. An orange <b>!</b> at the edge means something is about to roll in. From level 2 <b>Adan chases you</b> on his chair waving phishing links: he cannot cross the traffic until it clears, so cross to shake him. Every 5th level he rushes the hallway himself. Grab stubs, pizza and coffee (a coffee refills a cup).</p>'));
     p.appendChild(el('div', 'cols',
       '<div><h3>Your job</h3><p>Copy-Krises (red rings) march along the arrows to the <b>DATA CENTER</b>. If they reach it, Uptime drops. At 0%, the network is down. GoatNando, your towers and Tyrus (blue rings) stop them.</p>' +
@@ -132,7 +139,7 @@
       '<p><b>Buy:</b> stand on a shelf in the Supply Closet and press <b>E</b> (or click Shiv). Waiting also works: the ring fills, he buys.</p>' +
       '<p>Then <b>cross</b> the hallway carrying it. <b>Plug it in</b> at a jack in the Patch Aisle, under a pad. <b>Upgrade</b> a tower: carry <b>COFFEE</b> (40) to a level 1 tower\'s jack for level 2, then <b>10 SHOTS</b> (80, from wave 4) for level 3, and press <b>E</b>. A dark tower with a bouncing jack was unplugged: hop to its jack.</p>' +
       '<p>Hop straight up or down onto a shelf or jack to use it at once. Hop down onto the same shelf to put an item back for a refund. In the hallway, the coloured strip under a cart, buffer or walker is exactly what hits you.</p></div>' +
-      '<div><h3>Controls</h3><p><b>Keys:</b> arrows or WASD hop. <b>E</b> = buy / plug in. <b>Space</b> = OVERDRIVE (on a jack). <b>Q</b> = THE SCREAM. Enter = next wave early. P = pause. M = mute. In HALL PASS, Space also fixes.</p>' +
+      '<div><h3>Controls</h3><p><b>Keys:</b> arrows or WASD hop. <b>E</b> = buy / plug in. <b>Space</b> = OVERDRIVE (on a jack). <b>Q</b> = THE SCREAM. Enter = next wave early. P = pause. M = mute. In HALL PASS, Space or E fixes a ticket (mash it) and E also fires the cable hook.</p>' +
       '<p><b>OVERDRIVE:</b> stand on a tower\'s jack (the Patch Aisle, top row) and mash <b>Space</b> (or tap Shiv again and again): the tower fires up to 3x faster while its heat gauge is up. Too hot and it <b>jams</b> for 4 s (Tyrus\'s bench cools it faster, an aisle coffee at once). A <b>PAPER JAM!</b> stops a tower until you mash 8 times on its jack. Grab aisle pickups: coffee = next buy free, ticket stack = +20 tickets, goat treat = GoatNando fires twice as fast for 8 s.</p>' +
       '<p><b>Mouse:</b> click a cell and Shiv hops there by the straight route (he does not dodge for you). Click Shiv to buy / plug in (on a jack: OVERDRIVE). Click the goat meter to scream.</p>' +
       '<p><b>Touch:</b> swipe anywhere to hop, or tap a cell. Tap Shiv to buy / plug in; on a jack, tap him again and again for OVERDRIVE. SCREAM, OVER DRIVE, pause and mute are at the side (FIX in HALL PASS).</p>' +

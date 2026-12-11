@@ -98,7 +98,7 @@ Bot.prototype.tick = function (s) {
   this.target = tg;
   var c = sh.col, r = sh.row, x = S.cellX(c);
   if (c === tg.col && r === tg.row) {
-    if (tg.why === 'fix') { if (s.hall.fixT <= 0) S.actNow(s); return; }
+    if (tg.why === 'fix') { if (s.hall.fixT <= 0) { S.actNow(s, 'fix'); this.fixCd = 1 / 6; } else { this.fixCd = (this.fixCd || 0) - S.DT; if (this.fixCd <= 0) { S.actNow(s, 'fix'); this.fixCd += 1 / 6; } } return; } // mashes at 6 presses/s
     // standing on the target but nothing happened (no arrival): step off and come back
     if (tg.why === 'buy' || tg.why === 'answer' || tg.why === 'deliver' || tg.why === 'answer->adan' || tg.why === 'note->goat' || tg.why === 'putback' || tg.why === 'dropbox') {
       if (!sh.acted) return; // dwell still running

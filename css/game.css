@@ -104,6 +104,8 @@ body.touch.strip .gutter { flex-direction: row; }
 .gbtn.od { background: #d9472b; color: #fff; }
 .gbtn.fix { display: none; width: 66px; height: 66px; border-radius: 50%; background: #3c9a5f; color: #fff; font-size: 16px; }
 body.hallmode .gbtn.fix { display: inline-block; }
+.gbtn.hook { display: none; width: 66px; height: 66px; border-radius: 50%; background: #2a6fd6; color: #fff; font-size: 14px; }
+body.hallmode .gbtn.hook { display: inline-block; }
 body.hallmode .gbtn.goat, body.hallmode .gbtn.next, body.hallmode .gbtn.od { display: none; }
 .dpad { display: none; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 2px; }
 body.dpad-on .dpad { display: grid; }

@@ -31,7 +31,7 @@
       if (e.key === 'e' || e.key === 'E') { e.preventDefault(); if (!e.repeat) G.act(); return; }
       // build-2d: Space = OVERDRIVE (one press per key-down, only on a tower's jack; anywhere else it does nothing),
       // FIX in HALL PASS; THE SCREAM moved to Q
-      if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (G.mode === 'hall') G.act(); else G.overdrive(); }
+      if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (G.mode === 'hall') G.fix(); else G.overdrive(); }
       else if (e.key === 'q' || e.key === 'Q') { e.preventDefault(); G.scream(); }
       else if (e.key === 'Enter') { e.preventDefault(); G.next(); }
       else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); G.pause(); }
@@ -81,7 +81,7 @@
     var col = Math.max(0, Math.min(19, Math.floor(x / 64)));
     var row = y < 380 ? 0 : y >= 640 ? 5 : 1 + Math.floor((y - 380) / 65);
     var sh = G.s && G.s.shiv;
-    if (sh && !sh.hop && sh.col === col && sh.row === row) return G.act(); // his own square: buy / plug in now
+    if (sh && !sh.hop && sh.col === col && sh.row === row) return G.mode === 'hall' ? G.fix() : G.act(); // his own square: buy / plug in now
     G.route(col, row);
   }
 

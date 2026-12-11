@@ -100,7 +100,7 @@
   // Every hazard in a lane moves at that lane's speed (nothing overtakes). The level multiplies speed and spawn rate up to
   // CAP_SPEED / CAP_DENS; tools/sim.js proves a crossing window still exists at every level up to 15.
   var HALL = {
-    CAP_SPEED: 1.4, SPEED_STEP: 0.04, CAP_DENS: 1.4, DENS_STEP: 0.04, TELEGRAPH: 0.8, FIX_TIME: 1.0, LIVES: 3, CLEAR_T: 4.5, DASH_ROW: 0.4,
+    CAP_SPEED: 1.4, SPEED_STEP: 0.04, CAP_DENS: 1.4, DENS_STEP: 0.04, TELEGRAPH: 0.8, FIX_TIME: 2.0, FIX_PRESS: 0.15, SPEED_FIX: 0.8, SPEED_BONUS: 50, ZIP_TIME: 0.35, CABLE_START: 1, CABLE_MAX: 2, LIVES: 3, CLEAR_T: 4.5, DASH_ROW: 0.4,
     LANE: { 1: { speed: 140, every: 3.0, dir: 1 }, 2: { speed: 165, every: 3.6, dir: -1 }, 3: { speed: 110, every: 4.0, dir: 1 }, 4: { speed: 100, every: 3.0, dir: -1 } },
     // w = the sim hitbox length + 2 * HAZ_INSET (models3d.js HAZ_LEN is the drawn length = w - 24)
     KINDS: [
@@ -193,12 +193,13 @@
   function hallInit(s, lv) {
     s.hall = { level: 1, need: 3, done: 0, lives: HALL.LIVES, fixT: 0, phase: 'run', clearT: 0, ticket: null, used: [], streak: 0,
       bestStreak: 0, fixes: 0, cleared: 0, cleanLevels: 0, levelHits: 0, catches: 0, dodges: 0, lost: 0, tips: [], tip: null, card: null, cardT: 0,
-      adanLevel: false, rushT: 0, rushN: 0, chaser: null, levelT0: 0, pickups: 0, levelLog: [] };
+      adanLevel: false, rushT: 0, rushN: 0, chaser: null, levelT0: 0, pickups: 0, levelLog: [],
+      fixAge: 0, fixPresses: 0, speedFixes: 0, cable: HALL.CABLE_START, zips: 0, hookUsed: false, hookTipT: 0, hookBuf: 0, lastFixTime: 0 };
     hallStartLevel(s, Math.max(1, lv || 1));
   }
   function hallStartLevel(s, lv) {
     var H = s.hall, sh = s.shiv;
-    H.level = lv; H.need = hallNeed(lv); H.done = 0; H.fixT = 0; H.phase = 'run'; H.levelHits = 0; H.adanLevel = lv % 5 === 0;
+    H.level = lv; H.need = hallNeed(lv); H.done = 0; H.fixT = 0; H.cable = HALL.CABLE_START; H.hookBuf = 0; H.phase = 'run'; H.levelHits = 0; H.adanLevel = lv % 5 === 0;
     H.rushT = 2.5; H.used = []; H.ticket = null; H.levelT0 = s.t; H.levelLost = H.lost; H.levelCatches = H.catches; H.levelHits0 = s.stats.hits;
     sh.col = 1; sh.row = 5; sh.hop = null; sh.queued = null; sh.route = []; sh.carry = null; sh.stunT = 0; sh.invT = 1.0; sh.acted = true;
     sh.crossFrom = 5; sh.crossClean = true; sh.bubble = null; sh.face = 1;
@@ -235,19 +236,52 @@
     H.ticket = { col: col, row: row, p: pi, id: s.nextId++, problem: HALL_FIXES[pi][0], fix: HALL_FIXES[pi][1] };
     ev(s, 'ticket', { x: cellX(col), y: ROW_Y[row], problem: H.ticket.problem });
   }
-  function hallAct(s) {
+  // E / Space / the touch FIX button in HALL PASS (explicit presses only; standing still never starts a fix):
+  //  - on the lit ticket door: the first press starts the fix, every later press while fixing is a MASH press
+  //  - anywhere else: the CABLE HOOK (hallHook)
+  function hallAct(s, mode) { // mode: undefined = E (press or hook), 'fix' = Space / FIX button / tap Shiv (press only), 'hook' = HOOK button (hook only)
     var H = s.hall, sh = s.shiv, T = H.ticket;
-    if (H.phase === 'clear') { if (H.clearT < HALL.CLEAR_T - 1) H.clearT = 0; return; }
-    if (!T || H.fixT > 0 || sh.col !== T.col || sh.row !== T.row) return;
-    H.fixT = HALL.FIX_TIME;
-    ev(s, 'fixStart', { x: cellX(T.col), y: ROW_Y[T.row], problem: T.problem });
+    if (H.phase === 'clear') { if (H.clearT < HALL.CLEAR_T - 1) H.clearT = 0; return true; }
+    if (sh.stunT > 0 || s.over) return false;
+    var onDoor = !sh.hop && T && sh.col === T.col && sh.row === T.row;
+    if (mode === 'hook' && onDoor) return false;
+    if (!onDoor) return mode === 'fix' ? false : hallHook(s);
+    if (H.fixT <= 0) {
+      H.fixT = HALL.FIX_TIME; H.fixAge = 0; H.fixPresses = 0;
+      ev(s, 'fixStart', { x: cellX(T.col), y: ROW_Y[T.row], problem: T.problem });
+    }
+    H.fixPresses++; H.fixT -= HALL.FIX_PRESS * HALL.FIX_TIME;
+    ev(s, 'fixMash', { x: cellX(T.col), y: ROW_Y[T.row], p: 1 - Math.max(0, H.fixT) / HALL.FIX_TIME });
+    if (H.fixT <= 0) H.fixT = 1e-6; // the bar is full: the next step finishes it (so the 'fixDone' event comes out of step like every other event)
+    return true;
+  }
+  // the patch-cable zip: across all four lanes to the other safe side in HALL.ZIP_TIME, untouchable on the way
+  function hallZipRow(s) {
+    var H = s.hall, sh = s.shiv, T = H.ticket, r = sh.row, safe = r === 0 || r === 5;
+    if (T) return safe ? (r === T.row ? 5 - T.row : T.row) : T.row;
+    return safe ? 5 - r : 5 - sh.crossFrom;
+  }
+  function hallHook(s) {
+    var H = s.hall, sh = s.shiv;
+    if (sh.stunT > 0 || s.over) return false;
+    if (sh.hop) { H.hookBuf = 0.3; return true; } // pressed mid-hop: fires the moment he lands
+    if (H.cable <= 0) { bonk(s, 'cable', 'No cable! Grab a spool'); return true; }
+    var tr = hallZipRow(s);
+    H.cable--; H.zips++; H.hookUsed = true; H.fixT = 0; H.hookBuf = 0;
+    sh.queued = null; sh.route = []; sh.acted = true; sh.dwell = 0;
+    sh.invT = Math.max(sh.invT, HALL.ZIP_TIME + 0.1);
+    sh.hop = { fc: sh.col, fr: sh.row, tc: sh.col, tr: tr, t: 0, dur: HALL.ZIP_TIME, slide: false, vertical: true, zip: true };
+    ev(s, 'zip', { x: cellX(sh.col), y0: ROW_Y[sh.row], y1: ROW_Y[tr], from: sh.row, to: tr, left: H.cable });
+    return true;
   }
   function hallFixed(s) {
     var H = s.hall, T = H.ticket;
     H.fixT = 0; H.done++; H.fixes++; H.streak++; H.bestStreak = Math.max(H.bestStreak, H.streak);
-    var pts = 100 + 25 * Math.min(H.streak, 20);
+    var pts = 100 + 25 * Math.min(H.streak, 20), fast = H.fixAge < HALL.SPEED_FIX;
+    if (fast) { pts += HALL.SPEED_BONUS; H.speedFixes++; }
+    H.lastFixTime = H.fixAge;
     addScore(s, pts); s.stats.deliveries++;
-    ev(s, 'fixDone', { x: cellX(T.col), y: ROW_Y[T.row], problem: T.problem, fix: T.fix, pts: pts, streak: H.streak });
+    ev(s, 'fixDone', { x: cellX(T.col), y: ROW_Y[T.row], problem: T.problem, fix: T.fix, pts: pts, streak: H.streak, fast: fast, time: H.fixAge });
     if (H.done >= H.need) {
       // the last ticket opens the exit; Adan keeps coming until Shiv is through the doors
       H.phase = 'exit'; H.exitOpen = true; H.ticket = null;
@@ -327,10 +361,14 @@
       H.clearT -= dt; if (H.clearT <= 0) hallStartLevel(s, H.level + 1);
       return;
     }
+    // a catch / bump that lands him on the last column mid-hop skips the arrival: the open doors still take him once he can move
+    if (H.phase === 'exit' && H.exitOpen && !sh.hop && sh.stunT <= 0 && sh.col === bc(s) - 1 && (sh.row === 0 || sh.row === 5)) { hallWingExit(s); return; }
+    if (H.level === 1 && !H.hookUsed) H.hookTipT += dt;
+    if (H.hookBuf > 0) { H.hookBuf -= dt; if (!sh.hop && sh.stunT <= 0 && !sh.queued) { H.hookBuf = 0; hallHook(s); } }
     if (H.fixT > 0) {
       var T = H.ticket;
       if (sh.hop || sh.stunT > 0 || !T || sh.col !== T.col || sh.row !== T.row) { H.fixT = 0; ev(s, 'fixCancel', {}); }
-      else { H.fixT -= dt; if (H.fixT <= 0) hallFixed(s); }
+      else { H.fixAge += dt; H.fixT -= dt; if (H.fixT <= 0) hallFixed(s); }
     }
     updateChaser(s, dt);
   }
@@ -442,7 +480,7 @@
         bossRounds: {}, bossLost: 0, calledEarly: 0, waveLog: [] }
     };
     for (var c = 0; c < bc(s); c++) s.shiny[c] = 0;
-    if (s.mode === 'hall') { s.tutorial = false; s.pickupT = { stub: 4, pizza: 18, bell: 30 }; hallInit(s, opts.level); }
+    if (s.mode === 'hall') { s.tutorial = false; s.pickupT = { stub: 4, pizza: 18, bell: 30, spool: 14 }; hallInit(s, opts.level); }
     else { s.towers[NANDO_PAD] = newTower(s, 'goat', 0); s.towers[NANDO_PAD].nando = true; }
     // pre-populate the hallway so it is busy from frame one
     for (var k = 0; k < 600; k++) updateLanes(s, 1 / 30, true);
@@ -1019,6 +1057,7 @@
   function exposedRows(s) {
     var sh = s.shiv, hp = sh.hop;
     if (!hp) return [{ row: sh.row, col: sh.col }];
+    if (hp.zip) return []; // the cable zip: nothing on the lanes can touch him
     if (hp.fr === hp.tr) return [{ row: hp.tr, col: hp.t / hp.dur < 0.5 ? hp.fc : hp.tc }];
     var out = [];
     if (hp.t / hp.dur <= HOP_OUT) out.push({ row: hp.fr, col: hp.fc });
@@ -1026,8 +1065,9 @@
     return out;
   }
   // E / Enter-free action key, or a click/tap on Shiv's own square: buy, put back or plug in now (no dwell)
-  function actNow(s) {
+  function actNow(s, mode) {
     var sh = s.shiv;
+    if (s.mode === 'hall') return !s.over && hallAct(s, mode) !== false;
     if (s.over || sh.hop || sh.stunT > 0 || (sh.row !== 0 && sh.row !== 5)) return false;
     sh.acted = true; sh.dwell = DWELL;
     act(s, false, true); // a put-back for a refund still needs a hop down onto the shelf, so a double press never refunds
@@ -1077,6 +1117,7 @@
       if (sh.hop.t >= sh.hop.dur) {
         var hop = sh.hop;
         sh.col = hop.tc; sh.row = hop.tr; sh.hop = null;
+        if (hop.zip) ev(s, 'zipLand', { x: cellX(sh.col), y: ROW_Y[sh.row] });
         arrive(s, hop.vertical, hop.slide);
       }
       return;
@@ -1148,7 +1189,7 @@
   }
 
   function act(s, vertical, explicit) {
-    if (s.mode === 'hall') { hallAct(s); return; }
+    if (s.mode === 'hall') { if (explicit) hallAct(s); return; }
     var sh = s.shiv, c = sh.col, r = sh.row;
     if (r === 5) {
       var si = Math.floor(c / 2), shelf = SHELVES[si];
@@ -1273,7 +1314,13 @@
 
   function collectPickup(s, pk) {
     if (s.mode === 'hall') {
-      var H = s.hall, pts = pk.kind === 'stub' ? 50 : pk.kind === 'pizza' ? 200 : (H.lives < HALL.LIVES ? 0 : 300);
+      var H = s.hall;
+      if (pk.kind === 'spool') {
+        var had = H.cable; H.cable = Math.min(HALL.CABLE_MAX, H.cable + 1); H.pickups++;
+        ev(s, 'pickup', { kind: 'spool', x: cellX(pk.col), y: ROW_Y[pk.row], label: H.cable > had ? '+1 CABLE' : 'CABLE FULL', cable: H.cable });
+        return;
+      }
+      var pts = pk.kind === 'stub' ? 50 : pk.kind === 'pizza' ? 200 : (H.lives < HALL.LIVES ? 0 : 300);
       if (pk.kind === 'coffee' && H.lives < HALL.LIVES) H.lives++;
       addScore(s, pts); H.pickups++;
       ev(s, 'pickup', { kind: pk.kind, x: cellX(pk.col), y: ROW_Y[pk.row], label: pts ? '+' + pts : '+1 LIFE' });
@@ -1311,6 +1358,8 @@
       if (pt.stub <= 0) { pt.stub = 5; placePickup(s, 'stub', 1 + rint(s, 4)); }
       if (pt.pizza <= 0) { pt.pizza = 22; placePickup(s, 'pizza', 2 + rint(s, 2)); }
       if (pt.bell <= 0) { pt.bell = 35; placePickup(s, 'coffee', 1 + rint(s, 4)); }
+      pt.spool -= dt;
+      if (pt.spool <= 0) { pt.spool = s.hall.cable >= HALL.CABLE_MAX ? 6 : 26; if (s.hall.cable < HALL.CABLE_MAX) placePickup(s, 'spool', 1 + rint(s, 4)); }
       return;
     }
     if (pt.bell <= 0) { pt.bell = 30; placePickup(s, 'bell', 4); }

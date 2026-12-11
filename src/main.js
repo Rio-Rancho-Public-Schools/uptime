@@ -114,6 +114,14 @@
       sh2.col = params.get('clear') === '1' ? lastC - 1 : lastC - 8;
       if (params.get('clear') === '1') { G.bot = null; S.queueHop(G.s, 1, 0); }
     }
+    // debug (hall-mash-hook): ?cable=N sets the charges; ?atdoor=1 stands Shiv on the first ticket door and presses once;
+    // ?mashp=P (0..1) starts that fix already P full; ?zip=1 stands him on the near side and fires the hook (hold it with &freeze=)
+    if (G.mode === 'hall' && params.get('cable') != null) G.s.hall.cable = +params.get('cable');
+    if (G.mode === 'hall' && (params.get('atdoor') === '1' || params.get('mashp'))) {
+      var HD = G.s.hall, shd = G.s.shiv; G.bot = null; shd.col = HD.ticket.col; shd.row = HD.ticket.row; shd.hop = null; shd.invT = 9; shd.acted = true; S.actNow(G.s);
+      if (params.get('mashp')) HD.fixT = S.HALL.FIX_TIME * (1 - +params.get('mashp'));
+    }
+    if (G.mode === 'hall' && params.get('zip') === '1') { var shz = G.s.shiv; G.bot = null; shz.col = 4; shz.row = 5; shz.hop = null; S.actNow(G.s); }
     if (G.mode === 'hall' && params.get('lives')) G.s.hall.lives = Math.max(1, Math.min(3, +params.get('lives')));
     if (G.mode === 'hall' && params.get('catch') === '1') { G.s.hall.card = S.ADAN_ASKS[0]; G.s.hall.cardT = 2.4; G.s.shiv.stunT = 0.9; G.s.shiv.hitKind = 'adan'; }
     G.state = 'play'; stateT = 0; acc = 0; hitstop = 0;
@@ -133,7 +141,9 @@
   G.resume = function () { if (G.state !== 'paused') return; if (touch && window.innerHeight > window.innerWidth) return; UI.close(); G.state = 'play'; Au.suspend(false); last = performance.now(); };
   G.toggleMute = function () { UI.settings.muted = !UI.settings.muted; UI.applySettings(); };
   G.hop = function (dc, dr, repeat) { if (G.state !== 'play' || !G.s) return; if (repeat && (G.s.shiv.queued || G.s.shiv.stunT > 0)) return; S.queueHop(G.s, dc, dr); };
-  G.act = function () { if (G.state === 'play' && G.s && S.actNow(G.s)) handleEvents(G.s.events.splice(0)); };
+  G.act = function (mode) { if (G.state === 'play' && G.s && S.actNow(G.s, mode)) handleEvents(G.s.events.splice(0)); };
+  G.fix = function () { G.act('fix'); }; // HALL PASS: Space / FIX button / tap Shiv = a fix press only
+  G.hook = function () { G.act('hook'); }; // HALL PASS: the HOOK button
   G.route = function (c, r) { if (G.state === 'play' && G.s) S.setRoute(G.s, c, r); };
   G.overdrive = function () { if (G.state === 'play' && G.s && S.overdrive(G.s)) handleEvents(G.s.events.splice(0)); }; // build-2d: Space / OVER DRIVE button
   G.scream = function () { if (G.state === 'play' && G.s && S.scream(G.s)) handleEvents(G.s.events.splice(0)); };
@@ -141,7 +151,7 @@
   G.uiTap = function () { sfx('ui_tap'); };
   G.onAnyInput = function () { Au.unlock(); };
   var INTRO1 = 'Kris copies are heading for the DATA CENTER. GoatNando and your towers stop them.';
-  var HALL_INTRO = 'Hop across the hallway to the lit door and press E to fix the ticket. Carts and buffers cost a coffee cup.';
+  var HALL_INTRO = 'Hop across the hallway to the lit door and press SPACE or E, then mash it, to fix the ticket. Carts and buffers cost a coffee cup.';
   function hallMusic(H) { return H.adanLevel ? 'boss' : H.level >= 6 ? 'latewave' : 'gameplay'; }
   var ADAN_VO = ['adan_link', 'adan_push', 'adan_clicked'];
   G.sfx = sfx;
@@ -256,7 +266,10 @@
         // HALL PASS
         case 'levelStart': sfx('wave_banner'); if (Au.currentMusic() !== hallMusic(s.hall)) Au.playMusic(hallMusic(s.hall)); if (e.adan) UI.bark('adan_morning', { boss: true }); break;
         case 'fixStart': sfx('ticket_tick', { vol: 0.8 }); break;
-        case 'fixDone': sfx('stamp_closed'); sfx('plug_in', { vol: 0.6 }); UI.showCaption('FIXED: ' + e.problem + '. ' + e.fix, 3, 1); if (R.float) R.float('+' + e.pts, e.x, e.y - 50, '#3c9a5f', 24); if (e.streak === 6) UI.bark('shiv_streak'); break;
+        case 'fixMash': sfx('ticket_tick', { vol: 0.5, rate: 0.9 + 0.5 * e.p }); break;
+        case 'zipLand': sfx('plug_in', { vol: 0.7 }); break;
+        case 'zip': sfx('paper_plane', { vol: 0.9, rate: 1.3 }); sfx('page_tear', { vol: 0.5 }); break;
+        case 'fixDone': sfx('stamp_closed'); sfx('plug_in', { vol: 0.6 }); UI.showCaption('FIXED: ' + e.problem + '. ' + e.fix, 3, 1); if (R.float) { R.float('+' + e.pts, e.x, e.y - 50, '#3c9a5f', 24); if (e.fast) R.float('SPEED FIX!', e.x, e.y - 95, '#d9472b', 30, 1.4); } if (e.streak === 6) UI.bark('shiv_streak'); break;
         case 'levelClear': sfx('round_won'); stop(80); break;
         case 'exitOpen': sfx('plug_in'); UI.showCaption('All fixed in this wing! The NEXT WING doors are open: head right.', 3, 1); break;
         case 'lifeLost': UI.sound('[coffee spilled]'); break;
@@ -339,7 +352,8 @@
     }
     b(gutR, 'goat', '<span>SCREAM</span>', function () { G.scream(); });
     b(gutR, 'od', 'OVER<br>DRIVE', function () { G.overdrive(); });
-    b(gutR, 'fix', 'FIX', function () { G.act(); });
+    b(gutR, 'fix', 'FIX', function () { G.fix(); });
+    b(gutR, 'hook', 'HOOK', function () { G.hook(); });
     b(gutR, 'next', 'NEXT<br>WAVE', function () { G.next(); });
     b(gutR, 'pause', 'PAUSE', function () { if (G.state === 'play') G.pause(); else G.resume(); });
     b(gutR, 'mute', 'MUTE', function () { G.toggleMute(); });

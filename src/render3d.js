@@ -492,6 +492,7 @@ R3.onEvent = function (e, s) {
     case 'scream': antic = R.opts.reduced ? 0 : 0.15; screamQueued = true; break;
     case 'roundWon': burstConf(wx(S.DESK.x), 1.3, wz(S.DESK.y + 60), 24, ['#f5c842', '#2a6fd6', '#ffffff'], 1.6, 3); break;
     case 'bossDefeated': for (let i = 0; i < 4; i++) burstConf(-4.5 + i * 3, 1.6, -1.6, 20, CONF_C, 2, 3); break;
+    case 'zipLand': burstConf(wx(e.x), 0.12, wz(e.y + 6), 14, ['#e9dcc0', '#b9a37c', '#4aa3ff'], 0.9, 1.6); shake(0.015); break;
     case 'pickup': burstConf(wx(e.x), 0.4, wz(e.y), 8, ['#f5c842', '#ffffff'], 0.8, 2); break;
   }
 };
@@ -574,7 +575,7 @@ function drawShiv(s, now) {
   const hopF = sh.hop ? Math.min(1, sh.hop.t / sh.hop.dur) : 0;
   if (sh.hop) {
     z = S.ROW_Y[sh.hop.fr] + (S.ROW_Y[sh.hop.tr] - S.ROW_Y[sh.hop.fr]) * hopF;
-    jump = sh.hop.slide ? 0 : Math.sin(hopF * Math.PI) * 0.28;
+    jump = sh.hop.slide ? 0 : sh.hop.zip ? Math.sin(hopF * Math.PI) * 0.1 : Math.sin(hopF * Math.PI) * 0.28;
     name = 'shiv_walk_' + (Math.floor(hopF * 3.99) % 4);
     if (!R.opts.reduced) sy = hopF < 0.15 ? 0.86 : 1.07;
   } else z = S.ROW_Y[sh.row];
