@@ -63,7 +63,7 @@
   // ---------------------------------------------------------------- setup
   R.init = function (cv) { canvas = cv; ctx = cv.getContext('2d'); };
   R.resize = function (cssW, cssH, dpr) {
-    var px = Math.min(2, dpr || 1);
+    var px = Math.min(U.phone ? 1.5 : 2, dpr || 1); // phones: a 3x screen does not need a 3x overlay canvas
     canvas.width = Math.max(320, Math.round(cssW * px)); canvas.height = Math.max(180, Math.round(cssH * px));
     k = canvas.width / W; pr = k;
     A.setPixelRatio(pr);

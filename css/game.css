@@ -113,7 +113,11 @@ body.dpad-on .dpad { display: grid; }
 .dpad .right { grid-column: 3; grid-row: 2; } .dpad .down { grid-column: 2; grid-row: 3; }
 .dpad .gbtn { min-width: 0; min-height: 0; width: 48px; height: 48px; font-size: 18px; }
 
-#rotate { position: fixed; inset: 0; background: #17120e; color: var(--cream); display: none; flex-direction: column; align-items: center; justify-content: center; font: 900 24px var(--display); z-index: 10; }
+#rotate { position: fixed; inset: 0; background: #17120e; color: var(--cream); display: none; flex-direction: column; align-items: center; justify-content: center; font: 900 24px var(--display); z-index: 10; text-align: center; padding: 0 28px; }
+#rotate p { margin: 0 0 10px; line-height: 1.2; }
+#rotate small { font: 700 15px var(--body); opacity: .7; }
+#rotate .phone { position: relative; }
+#rotate .phone i { position: absolute; left: 50%; bottom: 7px; width: 14px; height: 14px; margin-left: -7px; border: 3px solid var(--cream); border-radius: 50%; }
 #rotate.show { display: flex; }
 #rotate .phone { width: 60px; height: 100px; border: 5px solid var(--cream); border-radius: 10px; animation: rot 2s ease-in-out infinite; margin-bottom: 20px; }
 @keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
@@ -183,3 +187,92 @@ body.touch .lbt { font-size: 18px; }
 /* menu: 'click anywhere for sound' prompt */
 @keyframes spPulse { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #soundPrompt { animation: none !important; } }
+/* ================= PHONE (body.phone: touch + small screen, see config.js) =================
+ * The overlay is a 1280x720 layer scaled by k (about 0.5 on a phone), so type would be 9 px. On a phone every panel is laid out in
+ * real screen pixels and scaled back up by 1/k (--pk, set in main.js layout()), --cw / --ch are the board's size on screen.
+ * Panels scroll (finger) when they are taller than the board; the main button stays pinned at the bottom of the scroll. */
+body.phone .panel {
+  min-width: 0; max-width: none; clip-path: none; padding: 10px 14px; box-shadow: 3px 4px 0 rgba(0,0,0,.28);
+  transform: translate(-50%, -50%) scale(var(--pk, 1)); transform-origin: 50% 50%;
+  width: min(620px, calc(var(--cw, 640px) - 10px)); max-height: calc(var(--ch, 360px) - 10px);
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+}
+body.phone .panel h2 { font-size: 24px; margin: 0 0 8px; }
+body.phone .panel h3 { font-size: 16px; margin: 4px 0; }
+body.phone .panel p { font-size: 14px; line-height: 1.3; margin: 6px 0; }
+body.phone .panel .note { font-size: 13px; }
+body.phone .pbtn { min-height: 48px; font-size: 18px; padding: 6px 12px; margin: 6px 0; clip-path: none; box-shadow: 2px 3px 0 rgba(0,0,0,.3); }
+body.phone .pbtn small { font-size: 12px; }
+body.phone .pbtn:hover, body.phone .pbtn:focus-visible { transform: none; }
+/* title: the five cards in a compact grid under the holiday ribbon, on the right */
+body.phone .panel.title { left: auto; right: calc(8px * var(--pk, 1)); top: calc(94px * var(--pk, 1)); transform: scale(var(--pk, 1)); transform-origin: 100% 0; width: 300px; max-height: none; padding: 0; overflow: visible; }
+body.phone .titlebtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+body.phone .titlebtns > .pbtn { margin: 0; font-size: 14px; padding: 4px 3px; transform: none; box-shadow: 3px 4px 0 rgba(0,0,0,.4); }
+body.phone .titlebtns > .pbtn:nth-child(1) { grid-column: 1 / 4; min-height: 60px; font-size: 24px; }
+body.phone .titlebtns .secrow { grid-column: 1 / 4; display: flex; gap: 6px; }
+body.phone .titlebtns .secrow .pbtn { margin: 0; font-size: 15px; min-height: 54px; padding: 4px 4px; transform: none; box-shadow: 3px 4px 0 rgba(0,0,0,.4); }
+body.phone .titlebtns .secrow .pbtn small { font-size: 11px; }
+/* how to play, settings, pause */
+body.phone .panel.howto { width: min(660px, calc(var(--cw, 640px) - 10px)); }
+body.phone .panel.howto .cols { gap: 14px; }
+body.phone .panel.howto p { font-size: 14px; }
+body.phone .panel.howto .pbtn, body.phone .panel.settings .pbtn, body.phone .panel.lbfull > .pbtn { position: sticky; bottom: 0; width: 220px; margin: 8px auto 0; box-shadow: 0 0 0 6px var(--paper), 0 -8px 8px 6px var(--paper); }
+body.phone .panel.settings { width: min(640px, calc(var(--cw, 640px) - 10px)); }
+body.phone .sgrid { gap: 4px 18px; margin-bottom: 4px; }
+body.phone .srow { font-size: 15px; min-height: 48px; }
+body.phone .srow.chk span { font-size: 14px; }
+body.phone .srow input[type=range] { width: 120px; height: 44px; }
+body.phone .srow input[type=checkbox] { width: 28px; height: 28px; }
+body.phone .panel.pause { width: min(280px, calc(var(--cw, 640px) - 10px)); }
+body.phone .panel.settings .pbtn, body.phone .panel.pause .pbtn { width: 220px; }
+body.phone .panel.pause .pbtn { width: 100%; }
+/* TOP 10 from the title */
+body.phone .panel.lbfull { width: min(520px, calc(var(--cw, 640px) - 10px)); padding: 10px 16px; }
+body.phone .panel.lbfull h2 { font-size: 24px; margin-bottom: 4px; }
+body.phone .lbbody { min-height: 0; }
+body.phone .lbtabs .pbtn { font-size: 14px; min-height: 48px; padding: 2px 4px; }
+body.phone .lbt, body.touch.phone .lbt { font-size: 14px; }
+body.phone .lbt th { font-size: 11px; }
+body.phone .lbt td { padding: 2px 5px; }
+body.phone .lbt .nm { max-width: 150px; }
+body.phone .lb .src, body.phone .lbfull .src { font-size: 11px; margin-bottom: 2px; }
+body.phone .lb .stat, body.phone .lbfull .stat { font-size: 14px; min-height: 18px; margin: 4px 0 2px; }
+body.phone .lb .stat.youare { font-size: 24px; }
+/* end of run: the results card on the right, the TOP 10 board (and the name box) on the left, each half the board wide */
+body.phone .panel.results { left: auto; right: calc(6px * var(--pk, 1)); top: 50%; transform: translateY(-50%) scale(var(--pk, 1)); transform-origin: 100% 50%; width: calc(var(--cw, 640px) / 2 - 9px); padding: 10px 12px; max-height: calc(var(--ch, 360px) - 8px); }
+body.phone .panel.lb { left: calc(6px * var(--pk, 1)); right: auto; top: 50%; transform: translateY(-50%) scale(var(--pk, 1)); transform-origin: 0 50%; width: calc(var(--cw, 640px) / 2 - 9px); padding: 10px 12px; max-height: calc(var(--ch, 360px) - 8px); display: flex; flex-direction: column; }
+body.phone .panel.results h2 { font-size: 22px; margin-bottom: 4px; }
+body.phone .panel.lb > * { flex: none; }
+body.phone .panel.lb h2 { font-size: 22px; order: -4; }
+body.phone .panel.lb .src { order: -3; }
+body.phone .panel.lb .stat { order: -2; }
+body.phone .panel.lb .lbform { order: -1; }
+body.phone .score .num { font-size: 38px; }
+body.phone .score .lbl { font-size: 12px; }
+body.phone .rank { position: static; display: table; margin: 2px auto 4px; font-size: 15px; padding: 3px 10px; border-width: 3px; }
+body.phone .stats { font-size: 13px; gap: 1px 10px; margin: 6px 0; }
+body.phone .rrow { grid-template-columns: 24px 110px 1fr; font-size: 13px; }
+body.phone .rrow .box { width: 22px; height: 22px; font-size: 16px; }
+body.phone .tip, body.phone .helpdesk { font-size: 14px !important; }
+body.phone .btnrow { position: sticky; bottom: -10px; background: var(--paper); padding-top: 4px; gap: 6px; }
+body.phone .btnrow .pbtn { flex: 1 1 90px; font-size: 15px; min-height: 48px; margin: 2px 0; }
+body.phone .lbq { font-size: 14px; margin: 4px 0; }
+body.phone .namebox input { font-size: 20px; min-height: 48px; padding: 4px 8px; }
+body.phone .lbbtns { gap: 6px; }
+body.phone .lbbtns .pbtn { min-height: 48px; font-size: 16px; margin: 0; }
+body.phone .lbhint { display: none; }
+body.phone .lbmsg { font-size: 13px; }
+/* phone keyboard up (a text box has focus): the TOP 10 card shrinks to the name box and its buttons, pinned to the top so the keyboard never covers it */
+body.phone.kbd .panel.results { display: none; }
+body.phone.kbd .panel.lb { top: calc(4px * var(--pk, 1)); transform: scale(var(--pk, 1)); transform-origin: 0 0; width: calc(var(--cw, 640px) - 12px); left: calc(6px * var(--pk, 1)); padding: 6px 10px; }
+body.phone.kbd .panel.lb h2, body.phone.kbd .panel.lb .src, body.phone.kbd .panel.lb .lbt, body.phone.kbd .panel.lb .lbq { display: none; }
+body.phone.kbd .panel.lb .stat { display: none; }
+/* touch buttons: thumb-sized, in the side gutters beside the board (never over it) */
+body.phone .gutter { padding: 4px; gap: 8px; }
+body.phone .gbtn { min-width: 58px; min-height: 52px; font-size: 13px; }
+body.phone .gbtn.goat, body.phone .gbtn.fix, body.phone .gbtn.hook { width: 62px; height: 62px; }
+body.phone .gbtn.goat { font-size: 10.5px; padding: 0; letter-spacing: -.3px; }
+/* menus (title, panels, results): only MUTE; while paused: PAUSE (resume) and MUTE; the play buttons only while playing */
+body.phone:not(.st-play) .gbtn:not(.mute):not(.pause) { display: none !important; }
+body.phone:not(.st-play):not(.st-paused) .gbtn.pause { display: none; }
+body.phone.strip .gbtn { min-height: 48px; }

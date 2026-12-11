@@ -5,7 +5,7 @@
   var G = U.Game = { state: 'loading', s: null, mode: 'coffee' };
   var canvas, uiEl, gutL, gutR, view = { x: 0, y: 0, w: 1280, h: 720, k: 1 };
   var slowT = 0, acc = 0, last = 0, hitstop = 0, stateT = 0, now = 0, tickAcc = 0, lastBleat = -9, stampTimes = [], lastSpitSfx = 0, lastPlane = 0;
-  var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+  var touch = U.touch, phone = U.phone; // config.js: the one phone rule
   var params = new URLSearchParams(location.search);
   var OD_DBG = +params.get('od') || 0, JAM_DBG = params.get('jam') != null ? +params.get('jam') : -1, jamDone = false; // build-2d debug
   // shared TOP 10: runs started with debug/cheat params are not ranked (the server also checks every score); forced end screens (?scene=win etc.)
@@ -18,27 +18,33 @@
   // ---------------------------------------------------------------- layout
   function layout() {
     var vw = window.innerWidth, vh = window.innerHeight;
-    var portrait = touch && vh > vw;
-    var gut = touch ? 76 : 0, strip = 0;
+    // portrait: a phone (or any narrow portrait window on a touch-less phone browser) gets the "turn it sideways" card
+    var portrait = vh > vw && (touch || (U.phoneParam !== '0' && vw <= 600));
+    var gut = touch ? (phone ? 70 : 76) : 0, strip = 0;
+    var gutLw = (phone && UI.settings.dpad) ? 152 : gut; // the four-way pad needs three 48 px buttons across the left gutter
     var availW = vw, availH = vh;
     var useGutters = false;
     if (touch) {
-      // gutters if the screen is wider than 16:9 by enough; otherwise a strip under the canvas
+      // gutters if the screen is wider than 16:9 by enough; otherwise a strip under the canvas. A phone in landscape always gets
+      // gutters (the buttons sit beside the board under the thumbs; a strip would shrink the board too far)
       var hFit = vh, wFit = hFit * 16 / 9;
-      if (vw - wFit >= gut * 2 - 4) { useGutters = true; availW = vw - gut * 2; }
+      if (vw - wFit >= gut + gutLw - 4 || (phone && vw > vh)) { useGutters = true; availW = vw - gut - gutLw; }
       else { strip = 70; availH = vh - strip; }
     }
     var k = Math.min(availW / 1280, availH / 720);
     var w = Math.floor(1280 * k), h = Math.floor(720 * k);
-    var x = Math.floor((vw - w) / 2), y = Math.floor((availH - h) / 2);
+    var x = Math.floor(useGutters ? gutLw + (availW - w) / 2 : (vw - w) / 2), y = Math.floor((availH - h) / 2);
     view = { x: x, y: y, w: w, h: h, k: k };
     canvas.style.left = x + 'px'; canvas.style.top = y + 'px'; canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     uiEl.style.left = x + 'px'; uiEl.style.top = y + 'px'; uiEl.style.transform = 'scale(' + k + ')';
+    // phone panels are laid out in real screen pixels and scaled back up by 1/k inside the scaled overlay (css/game.css body.phone)
+    uiEl.style.setProperty('--pk', String(1 / k)); uiEl.style.setProperty('--cw', w + 'px'); uiEl.style.setProperty('--ch', h + 'px');
     R.resize(w, h, window.devicePixelRatio || 1);
     var gl = document.getElementById('gl'), vg = document.getElementById('vig');
     [gl, vg].forEach(function (el) { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; });
     if (U.R3 && U.R3.ok) U.R3.resize(w, h, window.devicePixelRatio || 1);
     document.body.classList.toggle('touch', touch);
+    document.body.classList.toggle('phone', phone);
     document.body.classList.toggle('strip', touch && !useGutters);
     if (touch && useGutters) {
       gutL.style.cssText = 'left:0;top:0;width:' + x + 'px;height:' + vh + 'px';
@@ -169,7 +175,8 @@
     }
     if (G.mode === 'hall' && params.get('catch') === '1') { G.s.hall.card = S.ADAN_ASKS[0]; G.s.hall.cardT = 2.4; G.s.shiv.stunT = 0.9; G.s.shiv.hitKind = 'adan'; }
     G.state = 'play'; stateT = 0; acc = 0; hitstop = 0;
-    Au.playMusic(G.mode === 'hall' ? hallMusic(G.s.hall) : 'gameplay');
+    Au.suspend(false); // a restart from the pause menu must wake the audio up again
+    var trk = G.mode === 'hall' ? hallMusic(G.s.hall) : 'gameplay'; Au.want(trk); Au.playMusic(trk);
     if (G.mode !== 'hall') UI.bark('goat_name', { boss: true });
     // who is who, in one line (build-2c: the owner could not tell GoatNando was on our side)
     if (G.mode === 'hall') setTimeout(function () { if (G.state === 'play' && G.s && G.s.mode === 'hall' && G.s.hall.level === 1) UI.showCaption(HALL_INTRO, 6, 2); }, 1400);
@@ -178,7 +185,7 @@
   };
   G.toTitle = function () {
     G.state = 'title'; stateT = 0; I.release();
-    UI.title(); Au.playMusic('moneybags'); // menu: 'Money Bags Baker' first, then the anthem, alternating (audio.js MENU_NEXT)
+    UI.title(); Au.suspend(false); Au.want('moneybags'); Au.playMusic('moneybags'); // menu: 'Money Bags Baker' first, then the anthem, alternating (audio.js MENU_NEXT)
     setTimeout(function () { if (G.state === 'title') UI.bark('goat_name', { boss: true }); }, 1800);
   };
   G.pause = function () { if (G.state !== 'play') return; G.state = 'paused'; I.release(); UI.pause(); Au.suspend(true); };
@@ -206,13 +213,13 @@
     G.state = 'end'; stateT = 0; I.release();
     if (s.mode === 'hall') {
       var best = UI.lsGet('uptime.best', {}), isBest = !best.hall || s.score > best.hall;
-      Au.playMusic(isBest ? 'victory' : 'gameover');
+      Au.want(null); Au.playMusic(isBest ? 'victory' : 'gameover');
       UI.showCaption('OUT OF COFFEE on level ' + s.hall.level + '.', 3, 2);
       setTimeout(function () { if (G.state === 'end') UI.results(s); }, 1600);
       return;
     }
     if (s.result === 'win') {
-      Au.playMusic('victory');
+      Au.want(null); Au.playMusic('victory');
       UI.bark('goat_name', { boss: true });
       setTimeout(function () { if (G.state === 'end') UI.bark('kris_real', { boss: true }); }, 2600);
       setTimeout(function () { if (G.state === 'end') sfx('goat_scream_echo', { vol: 0.5 }); }, 6500);
@@ -281,11 +288,11 @@
           if (e.wave === 1) UI.showCaption(INTRO1, 6, 2);
           // 'latewave' from wave 6 (Full Shift), 'boss' in boss waves (bossIn)
           sfx('wave_banner'); var mus = e.wave >= 6 ? 'latewave' : 'gameplay';
-          if (!e.boss && Au.currentMusic() !== mus) Au.playMusic(mus);
+          if (!e.boss) Au.want(mus); if (!e.boss && Au.currentMusic() !== mus) Au.playMusic(mus);
           break;
         }
         case 'waveClear': sfx('round_won', { vol: 0.6 }); break;
-        case 'bossIn': Au.playMusic('boss'); sfx('boss_roll_in'); break;
+        case 'bossIn': Au.want('boss'); Au.playMusic('boss'); sfx('boss_roll_in'); break;
         case 'roundStart':
           if (e.like === 'link' || e.key === 'gift') { sfx('inbox_ping'); UI.sound('[inbox ping]'); }
           if (e.like === 'push') { sfx('phone_buzz'); UI.sound('[phone buzzing]'); }
@@ -308,7 +315,7 @@
         case 'regen': break;
         case 'unlock': UI.showCaption('NEW ON THE SHELF: ' + e.label, 2.5, 1); break;
         // HALL PASS
-        case 'levelStart': sfx('wave_banner'); if (Au.currentMusic() !== hallMusic(s.hall)) Au.playMusic(hallMusic(s.hall)); if (e.adan) UI.bark('adan_morning', { boss: true }); break;
+        case 'levelStart': sfx('wave_banner'); Au.want(hallMusic(s.hall)); if (Au.currentMusic() !== hallMusic(s.hall)) Au.playMusic(hallMusic(s.hall)); if (e.adan) UI.bark('adan_morning', { boss: true }); break;
         case 'fixStart': sfx('ticket_tick', { vol: 0.8 }); break;
         // MONEY BAGS (hall): the sim decides everything; this is sound, captions, floating text, his voice and the first-appearance song
         case 'mbDrop': sfx('tower_popup'); sfx('ufo_swoop', { vol: e.first ? 1 : 0.8 }); setTimeout(function () { sfx('ufo_beam_hum', { vol: 0.7 }); }, 700); break;
@@ -342,7 +349,9 @@
   R.onStubLand = function () { sfx('ticket_tick', { vol: 0.5 }); };
 
   // ---------------------------------------------------------------- loop
+  var stCls = '';
   function frame(ts) {
+    if (touch && G.state !== stCls) { document.body.classList.remove('st-' + stCls); stCls = G.state; document.body.classList.add('st-' + stCls); } // touch buttons follow the state (css)
     var raw = last ? Math.min(1, Math.max(0, (ts - last) / 1000)) : 0, dt = Math.min(0.1, raw);
     // debug: ?freeze=<s> holds the picture once the scene is that old; ?scream=<s> fires THE SCREAM at that age
     if (FREEZE && stateT >= FREEZE) dt = raw = 0;
@@ -486,15 +495,22 @@
     window.addEventListener('resize', layout);
     window.addEventListener('orientationchange', function () { setTimeout(layout, 200); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) G.pause(); });
-    var unlock = function () { Au.unlock(); var sp = document.getElementById('soundPrompt'); if (sp) sp.style.display = 'none'; };
-    ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click'].forEach(function (t) { window.addEventListener(t, unlock, { once: false, passive: true }); });
-    // a clear prompt while sound is still locked (the menu song starts the moment anything is clicked or pressed)
-    var sp = document.createElement('div'); sp.id = 'soundPrompt'; sp.textContent = '\u266A Click anywhere for sound \u266A';
+    // first click / tap / key anywhere unlocks audio (iOS only accepts touchend / click as a gesture, so listen to all of them)
+    var unlock = function () { Au.unlock(); var spe = document.getElementById('soundPrompt'); if (spe && Au.ready) spe.style.display = 'none'; };
+    ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (ev) { window.addEventListener(ev, unlock, { passive: true }); });
+    // a clear prompt while sound is still locked (the menu song starts the moment anything is clicked, tapped or pressed)
+    var sp = document.createElement('div'); sp.id = 'soundPrompt'; sp.textContent = (phone ? '\u266A Tap anywhere for sound \u266A' : '\u266A Click anywhere for sound \u266A');
     sp.setAttribute('role', 'status');
     sp.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:50;padding:10px 22px;border-radius:999px;' +
       'background:#c8102e;color:#fff;font:900 20px "Arial Black",Impact,sans-serif;letter-spacing:.04em;box-shadow:0 4px 0 #7d0a1d;pointer-events:none;animation:spPulse 1.2s ease-in-out infinite';
+    if (phone) { sp.style.fontSize = '13px'; sp.style.padding = '6px 14px'; sp.style.bottom = '4px'; }
     document.body.appendChild(sp);
     setInterval(function () { if (Au.ready && sp.style.display !== 'none') sp.style.display = 'none'; }, 300);
+    // phone keyboard: while a text box has focus the phone layout pins the TOP 10 form to the top of the screen (css body.kbd)
+    if (phone) {
+      var kb = function () { var a = document.activeElement; document.body.classList.toggle('kbd', !!(a && a.tagName === 'INPUT' && a.type === 'text')); };
+      document.addEventListener('focusin', kb); document.addEventListener('focusout', function () { setTimeout(kb, 50); });
+    }
     A.load(function () {
       layout();
       document.getElementById('loading').style.display = 'none';

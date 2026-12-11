@@ -30,7 +30,7 @@ R3.init = function (canvas) {
   try {
     const t = document.createElement('canvas');
     if (!(t.getContext('webgl2') || t.getContext('webgl'))) return false;
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !U.phone, powerPreference: 'high-performance' });
   } catch (e) { return false; }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;

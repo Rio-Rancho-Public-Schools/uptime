@@ -27,6 +27,8 @@
   };
 
   Au.unlock = function () {
+    // phones: a suspended context may need a second gesture (iOS accepts only touchend / click), so keep trying until it runs
+    if (ac && ac.state === 'suspended' && !held) { try { ac.resume(); } catch (e) {} }
     if (unlocked) return;
     unlocked = true;
     if (ac && ac.state === 'suspended') ac.resume();
@@ -52,7 +54,7 @@
     if (buffers[url]) { cb(buffers[url]); return; }
     fetch(url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
       .then(function (ab) { return new Promise(function (res, rej) { ac.decodeAudioData(ab, res, rej); }); })
-      .then(function (b) { buffers[url] = b; cb(b); }).catch(function () {});
+      .then(function (b) { buffers[url] = b; cb(b); }).catch(function () { if (loadingKey) { var k = loadingKey; loadingKey = null; if (curKey === k) curKey = null; } });
   }
 
   function loadManifests() {
@@ -133,8 +135,10 @@
   // the title menu plays 'Money Bags Baker', then the anthem, then Baker again, and so on
   var MENU_NEXT = { anthem: 'moneybags', moneybags: 'moneybags' }; // operator: Money Bags Baker is THE menu song (loops); the anthem plays only if something asks for it, then hands back to Baker
   function menuNext(key) { if (curKey === key && MENU_NEXT[key]) { curKey = null; Au.playMusic(MENU_NEXT[key]); } }
+  var loadingKey = null; // the track whose file is being fetched/decoded right now
   Au.playMusic = function (key) {
-    if (curKey === key) return;
+    if (unlocked && ac && ac.state === 'suspended' && !held) wake(); // a stale suspend (pause -> restart / title) never leaves the game silent
+    if (curKey === key && (cur || htmlMusic || loadingKey === key)) return; // already playing (or about to): nothing to do
     if (segActive && key !== segActive && key !== 'gameover' && key !== 'victory' && key !== 'title') { segBack = key; return; } // the 30 s song is never cut off by a level / boss track switch: the newest request plays when it ends
     if (!unlocked) { Au.pendingMusic = key; return; }
     Au.stopMusic(0.5);
@@ -144,12 +148,15 @@
     if (!m) return;
     var url = 'assets/music/' + m.file;
     if (ac && canFetch) {
+      loadingKey = key;
       getBuf(url, function (b) {
+        if (loadingKey === key) loadingKey = null;
         if (curKey !== key) return;
         var src = ac.createBufferSource(); src.buffer = b;
         if (m.loop) { src.loop = true; src.loopStart = m.loop[0]; src.loopEnd = Math.min(b.duration, m.loop[1]); }
         else if (key === 'title') src.loop = true;
         else if (MENU_NEXT[key]) src.onended = function () { if (cur && cur.src === src) menuNext(key); };
+        else src.onended = function () { if (cur && cur.src === src) { cur = null; if (curKey === key) curKey = null; } }; // stings (victory / game over) end quietly; the watchdog must not replay them
         var g = ac.createGain(); g.gain.value = 0;
         src.connect(g); g.connect(bus.duck);
         g.gain.setTargetAtTime(1, ac.currentTime, 0.15);
@@ -210,5 +217,30 @@
     if (htmlMusic) { try { htmlMusic.pause(); } catch (e) {} htmlMusic = null; }
   };
   Au.currentMusic = function () { return curKey; };
-  Au.suspend = function (on) { if (!ac) return; if (on) ac.suspend(); else if (unlocked) ac.resume(); if (htmlMusic) { if (on) htmlMusic.pause(); else { var p = htmlMusic.play(); if (p && p.catch) p.catch(function () {}); } } };
+  Au.state = function () { return { ctx: ac ? ac.state : 'none', unlocked: unlocked, held: held, key: curKey, playing: !!(cur || htmlMusic), loading: loadingKey, want: wantKey }; }; // debug / tests
+  var held = false; // true while the game is paused (do not let a tap resume the context)
+  // music watchdog (every 1.5 s): if the context fell asleep (tab switch, phone lock, a pause that never resumed) wake it,
+  // and if a track should be playing but nothing is (a decode that failed, a source the browser dropped) start it again.
+  var wantKey = null;
+  setInterval(function () {
+    if (!unlocked || held || !ac || document.hidden) return;
+    if (ac.state === 'suspended') { wake(); return; }
+    if (segActive) return;
+    if (curKey && !cur && !htmlMusic && loadingKey !== curKey) { var k = curKey; curKey = null; Au.playMusic(k); }
+    else if (!curKey && wantKey && !cur && !htmlMusic && !loadingKey) { Au.playMusic(wantKey); }
+  }, 1500);
+  Au.want = function (key) { wantKey = key; }; // the track the current screen should have (main.js sets it on title / level start)
+  var suspending = null; // the pending ac.suspend() promise: a resume() issued before it settles is lost, so resume after it
+  function wake() {
+    if (!ac || held) return;
+    var r = function () { if (!held && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} } };
+    r(); setTimeout(r, 300); // now, and again in case a pending suspend swallowed it
+    if (suspending) suspending.then(r, r); // and once more after the suspend settles
+  }
+  Au.suspend = function (on) {
+    held = !!on; if (!ac) return;
+    if (on) { var pr = null; try { pr = ac.suspend(); } catch (e) {} if (pr && pr.then) { suspending = pr.then(function () { suspending = null; }, function () { suspending = null; }); } }
+    else if (unlocked) wake();
+    if (htmlMusic) { if (on) htmlMusic.pause(); else { var p = htmlMusic.play(); if (p && p.catch) p.catch(function () {}); } }
+  };
 })();

@@ -14,6 +14,8 @@
     holdRepeat: true, relaxed: false, contrast: false, dpad: false, hq: true, hints: true };
   var reducedQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   UI.settings = Object.assign({}, defaults, { reduced: !!(reducedQuery && reducedQuery.matches) }, lsGet('uptime.settings', {}));
+  // phones start on the light settings (Low quality 3D, the four-way pad), once; after that the player's own choices stick (phoneV marks it)
+  if (U.phone && UI.settings.phoneV !== 1) { UI.settings.hq = false; UI.settings.phoneV = 1; }
   UI.applySettings = function () {
     var s = UI.settings;
     U.Audio.vol.music = s.music; U.Audio.vol.sfx = s.sfx; U.Audio.vol.vo = s.vo; U.Audio.muted = s.muted; U.Audio.applyVolumes();
