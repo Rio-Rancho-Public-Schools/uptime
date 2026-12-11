@@ -179,3 +179,7 @@ body:not(.gl3d) .holiday-banner { left: 150px; top: 252px; transform: scale(.78)
 .lbbody { min-height: 380px; }
 .panel.lbfull > .pbtn { width: 240px; margin: 10px auto 0; }
 body.touch .lbt { font-size: 18px; }
+
+/* menu: 'click anywhere for sound' prompt */
+@keyframes spPulse { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { #soundPrompt { animation: none !important; } }

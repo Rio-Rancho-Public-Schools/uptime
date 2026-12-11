@@ -486,9 +486,15 @@
     window.addEventListener('resize', layout);
     window.addEventListener('orientationchange', function () { setTimeout(layout, 200); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) G.pause(); });
-    var unlock = function () { Au.unlock(); };
-    window.addEventListener('pointerdown', unlock, { once: false });
-    window.addEventListener('keydown', unlock, { once: false });
+    var unlock = function () { Au.unlock(); var sp = document.getElementById('soundPrompt'); if (sp) sp.style.display = 'none'; };
+    ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click'].forEach(function (t) { window.addEventListener(t, unlock, { once: false, passive: true }); });
+    // a clear prompt while sound is still locked (the menu song starts the moment anything is clicked or pressed)
+    var sp = document.createElement('div'); sp.id = 'soundPrompt'; sp.textContent = '\u266A Click anywhere for sound \u266A';
+    sp.setAttribute('role', 'status');
+    sp.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:50;padding:10px 22px;border-radius:999px;' +
+      'background:#c8102e;color:#fff;font:900 20px "Arial Black",Impact,sans-serif;letter-spacing:.04em;box-shadow:0 4px 0 #7d0a1d;pointer-events:none;animation:spPulse 1.2s ease-in-out infinite';
+    document.body.appendChild(sp);
+    setInterval(function () { if (Au.ready && sp.style.display !== 'none') sp.style.display = 'none'; }, 300);
     A.load(function () {
       layout();
       document.getElementById('loading').style.display = 'none';

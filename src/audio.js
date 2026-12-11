@@ -21,6 +21,9 @@
       Au.applyVolumes();
     } catch (e) { ac = null; }
     if (canFetch) loadManifests();
+    // start sound right away when the browser allows it (returning visitors / sites the browser already trusts);
+    // otherwise the first click/tap/key unlocks it (browsers block sound before any interaction on a first visit)
+    if (ac) { if (ac.state === 'running') Au.unlock(); else { try { var pr = ac.resume(); if (pr && pr.then) pr.then(function () { if (ac.state === 'running') Au.unlock(); }, function () {}); } catch (e2) {} } }
   };
 
   Au.unlock = function () {

@@ -365,13 +365,17 @@
   };
   function localKey(mode) { return 'uptime.lb.local.' + mode; }
   function localTop(mode) { var t = lsGet(localKey(mode), []); return Array.isArray(t) ? t.slice(0, 10).map(function (e, i) { return { rank: i + 1, name: String(e.name), score: +e.score, level: +e.level, date: String(e.date || '') }; }) : []; }
-  function localAdd(mode, e) {
-    var t = localTop(mode); t.push({ name: e.name, score: e.score, level: e.level, date: new Date().toISOString().slice(0, 10), n: t.length });
-    var order = t.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return (b.x.score - a.x.score) || (a.i - b.i); }); // a tie keeps the earlier entry first
+  function nameKey(n) { return String(n).replace(/\s+/g, ' ').replace(/^ | $/g, '').toLowerCase(); } // same person = same name ignoring case and extra spaces
+  function localAdd(mode, e) { // one entry per name (its best); a tie keeps the earlier entry
+    var t = lsGet(localKey(mode), []); t = Array.isArray(t) ? t.slice(0, 10) : [];
+    var key = nameKey(e.name), mine = null, improved = true, entry = { name: e.name, score: e.score, level: e.level, date: new Date().toISOString().slice(0, 10) };
+    for (var q = 0; q < t.length; q++) if (nameKey(t[q].name) === key) { mine = t[q]; break; }
+    if (mine) { if (e.score > +mine.score) t[t.indexOf(mine)] = entry; else { improved = false; entry = mine; } } else t.push(entry);
+    var order = t.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return (b.x.score - a.x.score) || (a.i - b.i); });
     var top = order.slice(0, 10).map(function (o) { return o.x; });
     lsSet(localKey(mode), top);
-    var idx = -1; for (var k = 0; k < top.length; k++) if (top[k] === t[t.length - 1]) idx = k;
-    return { rank: idx >= 0 ? idx + 1 : null, top: localTop(mode) };
+    var idx = top.indexOf(entry);
+    return { rank: idx >= 0 ? idx + 1 : null, improved: improved, best: +entry.score, top: localTop(mode) };
   }
   function fetchJson(url, init, ms) {
     var ctl = window.AbortController ? new AbortController() : null, done = false;
@@ -393,22 +397,30 @@
   };
   // cb({ok, rank, top, source, offline, error, message})
   LB.submit = function (source, entry, cb) {
-    if (source !== 'remote') { var r = localAdd(entry.mode, entry); return cb({ ok: true, rank: r.rank, top: r.top, source: 'local', offline: LB.url() !== '' }); }
+    if (source !== 'remote') { var r = localAdd(entry.mode, entry); return cb({ ok: true, rank: r.rank, improved: r.improved, best: r.best, top: r.top, source: 'local', offline: LB.url() !== '' }); }
     var base = LB.url(), body = JSON.stringify({ mode: entry.mode, name: entry.name, score: entry.score, level: entry.level, wave: entry.wave, runMs: entry.runMs, cid: LB.cid() });
     fetchJson(base, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body }, LB_TIMEOUT).then(function (j) {
-      if (j && j.ok) return cb({ ok: true, rank: j.rank == null ? null : j.rank, top: j.top || [], source: 'remote' });
+      if (j && j.ok) return cb({ ok: true, rank: j.rank == null ? null : j.rank, improved: j.improved, best: j.best, top: j.top || [], source: 'remote' });
       cb({ ok: false, error: (j && j.error) || 'server', message: (j && j.message) || 'The leaderboard said no.' });
     }).catch(function () {
       // the answer never arrived: maybe the score landed anyway. Look at the board once; if our name and score are there, count it.
       fetchJson(base + '?action=top&mode=' + encodeURIComponent(entry.mode) + '&_=' + Date.now(), {}, LB_TIMEOUT).then(function (j) {
-        var hit = -1; (j.top || []).forEach(function (e, i) { if (hit < 0 && e.name === entry.name && e.score === entry.score) hit = i; });
-        if (hit >= 0) return cb({ ok: true, rank: hit + 1, top: j.top, source: 'remote' });
+        var hit = -1; (j.top || []).forEach(function (e, i) { if (hit < 0 && nameKey(e.name) === nameKey(entry.name) && e.score === entry.score) hit = i; });
+        if (hit >= 0) return cb({ ok: true, rank: hit + 1, improved: true, best: entry.score, top: j.top, source: 'remote' });
         throw new Error('not there');
-      }).catch(function () { var r2 = localAdd(entry.mode, entry); cb({ ok: true, rank: r2.rank, top: r2.top, source: 'local', offline: true }); });
+      }).catch(function () { var r2 = localAdd(entry.mode, entry); cb({ ok: true, rank: r2.rank, improved: r2.improved, best: r2.best, top: r2.top, source: 'local', offline: true }); });
     });
   };
-  function qualifies(top, score) { return score > 0 && (top.length < 10 || score > top[top.length - 1].score); }
-  function wouldBe(top, score) { var n = 1; for (var i = 0; i < top.length; i++) if (top[i].score >= score) n++; return n; }
+  // The board holds each name once. The client only knows the remembered last name, so use that: if it is already on the board,
+  // a new score only counts when it beats that entry; otherwise it must beat #10 (or the board has room).
+  function mineIn(top, name) { var k = nameKey(name || ''); if (!k) return -1; for (var i = 0; i < top.length; i++) if (nameKey(top[i].name) === k) return i; return -1; }
+  function qualifies(top, score, name) {
+    if (!(score > 0)) return false;
+    var m = mineIn(top, name);
+    if (m >= 0) return score > top[m].score;
+    return top.length < 10 || score > top[top.length - 1].score;
+  }
+  function wouldBe(top, score, name) { var n = 1, m = mineIn(top, name); for (var i = 0; i < top.length; i++) if (i !== m && top[i].score >= score) n++; return n; }
   function lvlText(mode, e) { return (mode === 'hall' ? 'L' : 'W') + e.level; }
   function tableHtml(mode, top, hi) {
     var h = '<table class="lbt"><thead><tr><th class="r">#</th><th>NAME</th><th class="n">SCORE</th><th class="n">' + (mode === 'hall' ? 'LEVEL' : 'WAVE') + '</th></tr></thead><tbody>';
@@ -418,6 +430,13 @@
       else h += '<tr class="empty"><td class="r">' + (i + 1) + '</td><td class="nm">-</td><td class="n"></td><td class="n"></td></tr>';
     }
     return h + '</tbody></table>';
+  }
+  // After a submit: improved === false means the score did not beat this name's own best (the board is unchanged).
+  function resultText(a) {
+    var best = (+a.best || 0).toLocaleString();
+    if (a.improved === false) return a.rank ? 'Your best is still #' + a.rank + ' (' + best + ')' : 'Your best (' + best + ') is still not in the TOP 10';
+    if (!a.rank) return 'Saved, but not in the TOP 10 this time.';
+    return (a.improved === true ? 'New best! ' : '') + "You're #" + a.rank + '!';
   }
   var NAME_OK = /^[A-Za-z0-9][A-Za-z0-9 .'-]{0,15}$/;
   // The board for the end of a run: info = {mode, score, level, wave, runMs, ranked:bool, why:string}
@@ -436,13 +455,14 @@
       return box.querySelector('.lbform');
     }
     function draw(r) {
-      var needs = info.ranked && qualifies(r.top, info.score);
+      var lastName = String(lsGet('uptime.lbName', '') || '').slice(0, 16), needs = info.ranked && qualifies(r.top, info.score, lastName), mi = mineIn(r.top, lastName);
       var status = r.offline ? 'Leaderboard offline: showing this device' : '';
       if (!info.ranked) status = info.why || '';
+      else if (!needs && mi >= 0 && info.score > 0) status = (status ? status + '. ' : '') + 'Your best is still #' + (mi + 1) + ' (' + (+r.top[mi].score).toLocaleString() + ')';
       else if (!needs) status = (status ? status + '. ' : '') + (info.score > 0 ? (r.top.length < 10 ? '' : (r.top[9].score - info.score + 1).toLocaleString() + ' points to reach #10') : 'Score some points to join the board');
       var form = head(r, 0, esc(status), r.offline ? 'warn' : '');
       if (!needs) return;
-      var place = wouldBe(r.top, info.score);
+      var place = wouldBe(r.top, info.score, lastName);
       form.innerHTML = '<div class="lbq">' + (place <= 3 ? 'WOW. That is #' + place + '!' : 'You made the TOP 10 (#' + place + ')!') + ' Type your name:</div>' +
         '<div class="namebox"><input type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your name for the leaderboard" placeholder="Your name"></div>' +
         '<div class="lbbtns"></div><div class="lbmsg" role="alert"></div><div class="lbhint">Up to 16 letters or numbers. Esc skips.</div>';
@@ -476,7 +496,7 @@
           lsSet('uptime.lbName', nm); state.done = true;
           var label = a.source === 'remote' ? 'Everyone at RRPS' : 'This device';
           box.innerHTML = '<h2>TOP 10</h2><div class="src">' + LB_NAMES[mode] + ' &middot; ' + label + '</div>' + tableHtml(mode, a.top, a.rank || 0) +
-            '<div class="stat ' + (a.rank ? 'youare' : '') + '" role="status" aria-live="polite">' + (a.rank ? "You're #" + a.rank + '!' : 'Saved, but not in the TOP 10 this time.') + (a.offline ? '<small>Leaderboard offline: saved on this device</small>' : '') + '</div>';
+            '<div class="stat ' + (a.rank ? 'youare' : '') + '" role="status" aria-live="polite">' + resultText(a) + (a.offline ? '<small>Leaderboard offline: saved on this device</small>' : '') + '</div>';
           U.Game.sfx('stamp_closed');
           setTimeout(function () { var b = panel && panel.querySelector('button:not([disabled])'); if (b) b.focus(); }, 30);
         });
