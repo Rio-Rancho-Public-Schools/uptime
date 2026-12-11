@@ -1424,6 +1424,7 @@
     for (k = 0; k < D.length; k++) if (dx > 0 ? (D[k] > sh.col && D[k] <= T.col) : (D[k] < sh.col && D[k] >= T.col)) n++;
     var head, tail, dir, green = false;
     if (on) { head = 'STAND STILL TO FIX'; tail = '(tap ' + (touch ? 'FIX' : 'SPACE') + ' to go faster)'; dir = 0; green = true; }
+    else if (T.exit) { head = 'GO TO THE NEXT WING DOORS'; tail = 'stand on a green square'; dir = dx > 0 ? 1 : dx < 0 ? 2 : (T.row === 0 ? 3 : 4); green = true; }
     else {
       head = T.boss ? 'GO TO THE PRINTER' : 'GO TO ROOM ' + room;
       tail = (dx !== 0 ? (n <= 1 ? 'next door ' : n + ' doors ') + (dx > 0 ? 'right' : 'left') + ', ' : '') + (T.row === 0 ? 'far side' : 'near side');
@@ -1540,6 +1541,21 @@
     } else text(H.phase === 'clear' ? 'All fixed!' : 'Next ticket coming...', 166, 683, 17, C.ink, 'left', 'b');
     // side-scroll: the open exit, marked at the right screen edge while it is off screen, over the doors when it is on
     if (H.phase === 'exit') {
+      // where to stand to go through: the two exit squares (last column, both safe rows) glow green with STAND HERE, and the
+      // dotted guide line + top pill lead there (pill/line follow Show hints; the squares always show)
+      var bcx = S2.boardCols(s) - 1, shx = s.shiv, ep = 0.55 + 0.45 * Math.sin(now * 6);
+      if (opts.hints !== false) drawHallGuide(s, { col: bcx, row: shx.row <= 2 ? 0 : 5, exit: true }, false, '', now);
+      [0, 5].forEach(function (er) {
+        var ec = pj(S2.cellX(bcx), S2.ROW_Y[er] + 12, 0.02), eh = pj(S2.cellX(bcx) + S2.CELL * 0.5, S2.ROW_Y[er] + 12, 0.02), rx = Math.max(18, Math.abs(eh.x - ec.x));
+        if (ec.x < -60 || ec.x > 1340) return;
+        ctx.save(); ctx.globalAlpha = 0.35 + 0.35 * ep; ctx.fillStyle = '#3cdc6a'; ctx.beginPath(); ctx.ellipse(ec.x, ec.y, rx * 1.15, rx * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1; ctx.lineWidth = 4; ctx.strokeStyle = '#1c7a3a'; ctx.setLineDash([10, 7]); ctx.lineDashOffset = -now * 30; ctx.stroke(); ctx.restore();
+        var ab = Math.abs(Math.sin(now * 5)) * 10, ay = ec.y - rx * 0.5 - 34 - ab;
+        paper([ec.x, ay + 26, ec.x - 16, ay + 6, ec.x + 16, ay + 6], '#3cdc6a', { lw: 2.5, shadow: 2, edge: '#1c5a35' });
+        var lx = Math.max(64, Math.min(1280 - 64, ec.x)); // keep the label on screen even when the square is at the edge
+        box(lx - 58, ay - 26, 116, 28, '#eaffef', { lw: 2, shadow: 3, edge: '#3c9a5f', seed: 37 + er });
+        text('STAND HERE', lx, ay - 12, 15, C.green, 'center', 'b');
+      });
       var xq = pj(S2.cellX(S2.boardCols(s) - 1), 520, 1.6), xb = Math.sin(now * 5) * 4;
       if (xq.x > 1230) {
         paper([1262 + xb, 330, 1232 + xb, 304, 1232 + xb, 356], '#3c9a5f', { lw: 2.5, shadow: 3 });
