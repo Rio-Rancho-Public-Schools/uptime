@@ -122,6 +122,7 @@
     col.appendChild(btn('HOW TO PLAY', function () { UI.howto(UI.title); }));
     col.appendChild(btn('SETTINGS', function () { UI.settingsPanel(UI.title); }));
     p.appendChild(col);
+    if (U.Assets && U.Assets.HOLIDAY) root.appendChild(el('div', 'holiday-banner', '<span class="hb1">Happy Winter Break</span> <span class="hb2">from IT</span>'));
     if (UI.settings.relaxed) p.appendChild(el('div', 'note', 'Relaxed mode is on (Settings).'));
     focusFirst();
   };
@@ -130,7 +131,7 @@
     var p = open('howto');
     p.appendChild(el('h2', '', 'HOW TO PLAY'));
     p.appendChild(el('div', 'hallhow',
-      '<h3>HALL PASS (the main mode)</h3><p>You are Shiv, the IT guy. A <b>fix-it ticket</b> lights up at a classroom door. <b>Hop</b> across the hallway (one arrow press = one hop), stand on the lit door and press <b>Space</b> (or <b>E</b>) to start the fix, then <b>mash it</b>: the bar fills by itself, but every press pushes it along, so quick fingers finish faster (under 0.8 s is a SPEED FIX bonus). The next ticket lights up on the other side. Fix them all to clear the level and get a security tip.</p>' +
+      '<h3>HALL PASS (the main mode)</h3><p>You are Shiv, the IT guy. A <b>fix-it ticket</b> lights up at a classroom door. <b>Hop</b> across the hallway (one arrow press = one hop), stand on the lit door and the fix starts by itself (about 1 second). <b>Tap Space or E fast</b> to fix it faster: under half a second is a SPEED FIX bonus. The next ticket lights up on the other side. Fix them all to clear the level and get a security tip.</p>' +
       '<p><b>Cable hook:</b> stuck in traffic? When you are not on a ticket door, press <b>E</b> to fire a patch cable and zip across all four lanes to the other side, safe from everything on the way. You get 1 per wing; grab a <b>cable spool</b> in the hall for another (max 2).</p>' +
       '<p>Carts, buffers, the lunch cart, the tuba line and friends cost a <b>coffee cup</b> (3 cups, then you are out). Kids, the ball and the mascot only bump you. The strip under each thing is exactly what hits you. An orange <b>!</b> at the edge means something is about to roll in. From level 2 <b>Adan chases you</b> on his chair waving phishing links: he cannot cross the traffic until it clears, so cross to shake him. Every 5th level he rushes the hallway himself. Grab stubs, pizza and coffee (a coffee refills a cup).</p>' +
       '<p><b>A VIP is waiting at the end of the line.</b> Around level 15 someone important needs a printer fixed in three steps while Adan rolls around "helping" and lobbing gift cards at you. Watch his wind-up, hop out of the ring, then finish the job.</p>'));

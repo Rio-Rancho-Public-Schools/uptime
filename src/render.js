@@ -1385,10 +1385,10 @@
         var bx = hq0.x - 96, by = sh.row === 0 ? pj(S2.shivX(s), S2.ROW_Y[0] + 12, 0).y + 12 : hq0.y - 74; // far-side door: below his feet (his head is at the top of the screen)
         box(bx, by, 192, 66, '#2a6fd6', { lw: 2, shadow: 4, seed: 92 });
         text(mk, hq0.x, by + 19 * pulse - 2, Math.round(26 * pulse), '#fff', 'center', 'b');
-        text(ACTKEY === 'tap Shiv' ? 'tap FIX as fast as you can' : 'or press E', hq0.x, by + 38, 12, '#dbe8ff', 'center', 'b');
+        text(ACTKEY === 'tap Shiv' ? 'tap FIX as fast as you can' : 'or tap E', hq0.x, by + 38, 12, '#dbe8ff', 'center', 'b');
         box(bx + 10, by + 46, 172, 14, '#2a2622', { lw: 1, shadow: 0, seed: 4 });
         if (mf > 0.01) box(bx + 11, by + 47, 170 * mf, 12, mf > 0.75 ? '#7bd36a' : '#3c9a5f', { lw: 0, shadow: 0, edge: false, seed: 6 });
-        if (H.fixT <= 0) text('first press starts the fix', hq0.x, sh.row === 0 ? by + 80 : by - 10, 12, C.ink, 'center', 'b');
+        if (H.fixT > 0) text('tap fast to fix faster', hq0.x, sh.row === 0 ? by + 80 : by - 10, 12, C.ink, 'center', 'b');
       }
     }
     // CABLE HOOK: the patch cable from Shiv's hand to the hook on the wall, drawn while he zips across the lanes
@@ -1630,6 +1630,19 @@
   }
 
   // title overlay in 3D mode: the cut-paper logo and the trial label (the cast is in the 3D scene)
+  // HOLIDAY snow on the title: paper flakes drifting down (static when Reduced motion is on). Deterministic per flake, no state.
+  function drawSnow(now) {
+    if (!A.HOLIDAY) return;
+    ctx.save();
+    for (var i = 0; i < 90; i++) {
+      var sz = 2 + (i * 7 % 4), spd = 22 + (i * 13 % 5) * 9, tt = opts.reduced ? 0 : now;
+      var x = (i * 137.5 + Math.sin(tt * 0.6 + i) * 16) % 1280, y = ((i * 83.3 + tt * spd) % 760) - 20;
+      ctx.globalAlpha = 0.55 + (i % 4) * 0.12; ctx.fillStyle = '#fffdf6';
+      ctx.beginPath(); ctx.arc(x < 0 ? x + 1280 : x, y, sz, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   R.drawTitleOverlay = function (now, t) {
     if (!ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1681,6 +1694,7 @@
     box(0, -14, 238, 24, 'rgba(255,250,240,.92)', { shadow: 2, lw: 1 });
     text('CARICATURE - INTERNAL TRIAL', 119, -2, 13, '#b8321c', 'center', 'd');
     ctx.restore();
+    drawSnow(now);
   };
 
   R.drawTitle = function (now, t) {
@@ -1726,6 +1740,7 @@
     text('Run the hallway, plug in the goat, and keep the network up while Adan clicks on everything.', 640, 232, 18, '#fff', 'center', 'b', 4);
     // label (hard rule)
     ctx.save(); ctx.translate(1262, 24); ctx.rotate(0.03); text('CARICATURE - INTERNAL TRIAL', 0, 0, 16, '#ff6a50', 'right', 'd', 4); ctx.restore();
+    drawSnow(now);
   };
 
   R.drawEnd = function (s, result, now, t) {

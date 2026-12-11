@@ -129,3 +129,20 @@ body.dpad-on .dpad { display: grid; }
 .panel .hallhow h3 { margin: 4px 0; color: #ee8a24; }
 .panel .hallhow p { margin: 4px 0; }
 .titlebtns .secrow .pbtn:nth-child(1), .titlebtns .secrow .pbtn:nth-child(2) { background: #fffaf0; color: #2a2622; font-size: 19px; min-height: 0; }
+
+/* HOLIDAY title banner (assets.js HOLIDAY switch): a paper-cutout ribbon above the menu cards, in the 1280x720 overlay */
+.holiday-banner {
+  position: absolute; left: 712px; top: 22px; width: 536px; height: 132px; transform: rotate(1.4deg); pointer-events: none;
+  background: #c8283a; border: 3px solid #fffaf0; color: #fffaf0; text-align: center; font-family: var(--display); line-height: 1;
+  box-shadow: 0 0 0 3px #8c1824, 7px 9px 0 rgba(0,0,0,.4);
+  clip-path: polygon(0 6%, 4% 0, 50% 3%, 96% 0, 100% 7%, 98% 50%, 100% 94%, 95% 100%, 50% 97%, 4% 100%, 0 93%, 2% 50%);
+  animation: cardin .6s cubic-bezier(.2,1.5,.45,1) .2s both;
+}
+.holiday-banner::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18px; background: #fffaf0;
+  background-image: radial-gradient(circle at 12px 10px, #dcd6c6 3px, transparent 4px); background-size: 28px 18px; }
+.holiday-banner .hb1 { display: block; font-size: 45px; margin-top: 30px; text-shadow: 3px 3px 0 #7a1420; letter-spacing: .5px; }
+.holiday-banner .hb2 { display: block; font-size: 38px; margin-top: 6px; color: #ffe28a; text-shadow: 3px 3px 0 #7a1420; }
+.holiday-banner::after { content: ""; position: absolute; right: 14px; bottom: 12px; width: 22px; height: 22px; border-radius: 50%; background: #2f7d46; box-shadow: -18px 4px 0 -3px #2f7d46, 14px 3px 0 -4px #cf2a35, -26px -2px 0 -6px #cf2a35; }
+@media (prefers-reduced-motion: reduce) { .holiday-banner { animation: none; } }
+/* flat (2D) fallback title has the logo across the top and the label top-right: the banner sits under the tagline, left */
+body:not(.gl3d) .holiday-banner { left: 150px; top: 252px; transform: scale(.78) rotate(-1.4deg); transform-origin: 0 0; }

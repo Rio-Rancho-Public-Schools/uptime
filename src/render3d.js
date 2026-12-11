@@ -206,6 +206,7 @@ function regionTex(base, y0, y1) {
 let schoolGroup = null, serverObjs = [], shelfMeshes = [], ticketTile = null, snowMeshes = [];
 // side-scroll: the TD board's own floors (hidden in HALL PASS, where each wing brings its own long floors) + the board texture
 let baseObjs = [], boardTex = null;
+let holi = null; // HOLIDAY decorations (title screen only): wreath, presents, candy-cane path edges, coloured lights
 let lampMeshes = [], jackLamps = [], cables = [], padRings = [], bulbs, leds, ledState = [], snow, sheen, deskGroup, shelfCards = [];
 // build-2c: team colours (blue = ours, red = enemies), tower pedestals, enemy path arrows, Shiv's footprint
 const TEAM_BLUE = '#2f7bff', TEAM_RED = '#e23a2a', PED_H = 0.14;
@@ -329,6 +330,43 @@ function build() {
   const ug = ul.getContext('2d'); ug.fillStyle = '#fffaf0'; ug.fillRect(4, 4, 248, 56); ug.fillStyle = '#2a2622'; ug.font = '900 40px "Arial Black",Impact,sans-serif'; ug.textAlign = 'center'; ug.textBaseline = 'middle'; ug.fillText('UPTIME', 128, 34);
   const up = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.125), new THREE.MeshBasicMaterial({ map: canvasTex(ul) })); up.position.set(cx, H_SERVER + 1.45, cz + 0.755); scene.add(up);
   for (let i = 0; i < 10; i++) lampMeshes.push(mesh(new THREE.SphereGeometry(0.052, 12, 10), litMat, cx - 0.13 + (i % 2) * 0.26, H_SERVER + 0.3 + Math.floor(i / 2) * 0.22, cz + 0.76, false, false));
+  // ---- HOLIDAY dressing (assets.js HOLIDAY switch): title screen only, hidden in play. Wreath, presents, candy-cane path edges, coloured bulbs.
+  holi = new THREE.Group(); holi.visible = false; scene.add(holi);
+  if (A.HOLIDAY) {
+    const hm = (geo, m, x, y, z, rx_, ry_, rz_) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (rx_) o.rotation.x = rx_; if (ry_) o.rotation.y = ry_; if (rz_) o.rotation.z = rz_; o.castShadow = true; o.receiveShadow = true; holi.add(o); return o; };
+    const hRed = mat('#cf2a35', { paper: 2 }), hGreen = mat('#2f7d46', { paper: 2 }), hWhite = mat('#fffaf0', { paper: 2 }), hGold = mat('#f2c230', { paper: 2 });
+    // wreath on the DATA CENTER sign (top-left corner, facing the camera): green ring, red berries, red bow
+    const wxp = cx - 0.4 - 0.55, wyp = H_SERVER + 2.2, wzp = cz + 0.3;
+    hm(new THREE.TorusGeometry(0.2, 0.065, 8, 24), hGreen, wxp, wyp, wzp, -0.35);
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; hm(new THREE.SphereGeometry(0.03, 8, 6), hRed, wxp + Math.cos(a) * 0.2, wyp + Math.sin(a) * 0.2 * 0.94, wzp + 0.07 + Math.sin(a) * 0.07, 0); }
+    hm(new THREE.BoxGeometry(0.2, 0.07, 0.03), hRed, wxp - 0.07, wyp - 0.2, wzp + 0.1, -0.35, 0, 0.5); hm(new THREE.BoxGeometry(0.2, 0.07, 0.03), hRed, wxp + 0.07, wyp - 0.2, wzp + 0.1, -0.35, 0, -0.5);
+    // presents: a stack under the first server rack and a pile front-left of Shiv. (colour, w, h, d, x, y, z, yaw)
+    const gift = (col, rib, w, h, d, x, y, z, yaw) => {
+      hm(new THREE.BoxGeometry(w, h, d), mat(col, { paper: 2 }), x, y + h / 2, z, 0, yaw);
+      hm(new THREE.BoxGeometry(w + 0.012, h + 0.012, d * 0.2), mat(rib, { paper: 2 }), x, y + h / 2, z, 0, yaw);
+      hm(new THREE.BoxGeometry(w * 0.2, h + 0.012, d + 0.012), mat(rib, { paper: 2 }), x, y + h / 2, z, 0, yaw);
+      hm(new THREE.BoxGeometry(w * 0.34, 0.05, 0.05), mat(rib, { paper: 2 }), x, y + h + 0.02, z, 0, yaw + 0.5); hm(new THREE.BoxGeometry(w * 0.34, 0.05, 0.05), mat(rib, { paper: 2 }), x, y + h + 0.02, z, 0, yaw - 0.5);
+    };
+    const gx0 = rx[1] != null ? rx[1] : -3, gz0 = wallZ + 0.62;
+    gift('#cf2a35', '#fffaf0', 0.3, 0.26, 0.3, gx0 - 0.25, H_SERVER, gz0, 0.2); gift('#2a6fd6', '#f2c230', 0.26, 0.2, 0.26, gx0 + 0.12, H_SERVER, gz0 + 0.05, -0.25);
+    gift('#2f7d46', '#cf2a35', 0.2, 0.34, 0.2, gx0 - 0.02, H_SERVER, gz0 - 0.12, 0.6); gift('#f2c230', '#cf2a35', 0.18, 0.16, 0.18, gx0 - 0.02, H_SERVER + 0.34, gz0 - 0.12, 0.1);
+    gift('#8a5ad6', '#fffaf0', 0.5, 0.4, 0.46, wx(200), 0, wz(650), 0.3); gift('#cf2a35', '#fffaf0', 0.38, 0.3, 0.38, wx(262), 0, wz(668), -0.3); gift('#3aa6a0', '#f2c230', 0.3, 0.24, 0.3, wx(206), 0.4, wz(650), 0.8);
+    // candy-cane edges: red and white blocks along both sides of the path ribbon
+    const nStr = Math.floor(S.PATH_LEN / 12), cRed = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.03, 0.045), hRed, nStr * 2), cWhite = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.03, 0.045), hWhite, nStr * 2);
+    let nr = 0, nw = 0;
+    for (let i = 0; i < nStr; i++) {
+      const p0 = S.posAt(i * 12 + 6), p1 = S.posAt(i * 12 + 12), yaw = Math.atan2(-(p1.y - p0.y), p1.x - p0.x);
+      for (const sd of [-1, 1]) {
+        dm.position.set(wx(p0.x) + Math.sin(yaw) * 0.285 * sd, H_PATH + 0.012, wz(p0.y) + Math.cos(yaw) * 0.285 * sd); dm.rotation.set(0, yaw, 0); dm.scale.setScalar(1); dm.updateMatrix();
+        if (i % 2) cRed.setMatrixAt(nr++, dm.matrix); else cWhite.setMatrixAt(nw++, dm.matrix);
+      }
+    }
+    cRed.count = nr; cWhite.count = nw; holi.add(cRed); holi.add(cWhite);
+    // coloured bulbs: a second string just under the white one
+    const cb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), bp.length), cols = ['#ff3b3b', '#3bd16f', '#ffd23b', '#3b8cff'];
+    bp.forEach((p, i) => { dm.position.set(p.x + 0.09, p.y - 0.12, p.z + 0.02); dm.rotation.set(0, 0, 0); dm.updateMatrix(); cb.setMatrixAt(i, dm.matrix); cb.setColorAt(i, new THREE.Color(cols[i % 4])); });
+    holi.add(cb);
+  }
   // closet shelves with label cards
   const shelfM = mat('#b48a5a', { paper: 2 });
   for (let i = 0; i < 10; i++) {
@@ -402,7 +440,9 @@ function entry(key, src, sw, sh, ax, ay, maxH) {
 function spriteE(name) {
   const m = A.MAN[name], im = A.imgs[name];
   if (!m || !im || !im.naturalWidth) return null;
-  return entry('sp|' + name, im, m[0], m[1], m[2], m[3]);
+  const E = entry('sp|' + name, im, m[0], m[1], m[2], m[3]);
+  if (m[4] && !E.hatFix) { E.hScale *= m[1] / m[4]; E.hatFix = true; } // Santa-hat canvas is taller: keep the figure's size
+  return E;
 }
 function paintedE(pc) { return pc ? entry(pc.key, pc.canvas, pc.canvas.width, pc.canvas.height, pc.ax, pc.ay, 300) : null; }
 
@@ -1094,6 +1134,7 @@ function render(dt, now, el, az) {
   if (hq) composer.render(dt); else renderer.render(scene, camera);
 }
 R3.draw = function (s, now, dt) {
+  if (holi) holi.visible = false;
   if (!A.ready) return;
   if (!built) build();
   clock = now;
@@ -1149,6 +1190,7 @@ const titleState = { uptime: 100, towers: [], tickets: 999, wave: 9, boss: null,
 R3.drawTitle = function (now, t, dt) {
   if (!A.ready) return;
   if (!built) build();
+  if (holi) holi.visible = !!A.HOLIDAY;
   clock = now;
   shivFoot.visible = false; pathArrows.visible = false; pedestals.forEach((p) => { p.visible = false; });
   if (R3.mode !== 'title') { R3.mode = 'title'; hallCam = false; sweepAll(); sweepMarks(); sweepHazards(); camBase = Object.assign(camBase, { el: 56, az: -4, tx: 0, ty: 0, tz: 0.15 }); fitCamera(); camBase.d *= 0.56; Object.assign(camBase, { el: 24, az: 9, tx: 1.15, ty: 0.75, tz: 1.0 }); }

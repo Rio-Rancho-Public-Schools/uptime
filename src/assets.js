@@ -22,8 +22,20 @@
     prop_netswitch: [390, 162, 0.5054, 0.963], prop_patch_tangle: [142, 162, 0.5357, 0.7061], prop_sparks: [232, 162, 0.4398, 0.9743],
     prop_mug: [189, 162, 0.3748, 0.7668]
   };
+  // HOLIDAY switch: ONE flag. true = Shiv wears the baked Santa hat everywhere (the shiv_*_santa.png files, made by
+  // tools/make_santa.py); false = the original sprites. ?holiday=0 / ?holiday=1 overrides it for testing. Turn off in January.
+  var HOLIDAY = true;
+  (function () { var q = /[?&]holiday=([01])/.exec(location.search); if (q) HOLIDAY = q[1] === '1'; })();
+  // [width, height, anchorX, anchorY, original (hatless) height]: the canvas is taller, the 5th number keeps Shiv the same size
+  var SANTA = {
+    shiv_idle: [214, 453, 0.4353, 0.9644, 372], shiv_walk_0: [250, 455, 0.5565, 0.9623, 373], shiv_walk_1: [218, 453, 0.4219, 0.9771, 371],
+    shiv_walk_2: [218, 453, 0.3507, 0.963, 372], shiv_walk_3: [210, 453, 0.4522, 0.9762, 372], shiv_carry: [244, 446, 0.4968, 0.9643, 413],
+    shiv_cheer: [256, 458, 0.5412, 0.9626, 376], shiv_stunned: [257, 456, 0.4949, 0.9646, 375], shiv_head_m0: [297, 380, 0.3727, 1.0182, 252]
+  };
+  var FILE = {};
+  if (HOLIDAY) Object.keys(SANTA).forEach(function (k) { if (MAN[k]) { MAN[k] = SANTA[k]; FILE[k] = k + '_santa'; } });
   var imgs = {}, cache = {}, loaded = 0, total = 0, failed = [];
-  var A = U.Assets = { MAN: MAN, imgs: imgs, ready: false, pr: 1, paper: null, paperImg: null, failed: failed };
+  var A = U.Assets = { HOLIDAY: HOLIDAY, MAN: MAN, imgs: imgs, ready: false, pr: 1, paper: null, paperImg: null, failed: failed };
 
   A.load = function (done) {
     var names = Object.keys(MAN);
@@ -33,7 +45,7 @@
       var im = new Image();
       im.onload = one;
       im.onerror = function () { failed.push(n); one(); };
-      im.src = 'assets/sprites/' + n + '.png';
+      im.src = 'assets/sprites/' + (FILE[n] || n) + '.png';
       imgs[n] = im;
     });
     var p = new Image();
@@ -55,9 +67,9 @@
     var hh = Math.round(h), key = name + '|' + hh + '|' + (variant || '');
     var c = cache[key];
     if (c) return c;
-    var scale = hh / m[1], w = m[0] * scale;
+    var scale = hh / (m[4] || m[1]), w = m[0] * scale, fh = m[1] * scale; // m[4]: hatless height, so the figure keeps its size
     var cv = document.createElement('canvas');
-    cv.width = Math.max(1, Math.ceil(w * A.pr)); cv.height = Math.max(1, Math.ceil(hh * A.pr));
+    cv.width = Math.max(1, Math.ceil(w * A.pr)); cv.height = Math.max(1, Math.ceil(fh * A.pr));
     var g = cv.getContext('2d');
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     // two-step downscale for very large reductions keeps the cut edges crisp
@@ -75,7 +87,7 @@
       g.fillStyle = variant === 's' ? '#000' : (variant === 'w' ? '#fff' : 'rgba(70,72,80,0.62)');
       g.fillRect(0, 0, cv.width, cv.height);
     }
-    c = { cv: cv, w: w, h: hh, ax: m[2], ay: m[3] };
+    c = { cv: cv, w: w, h: fh, ax: m[2], ay: m[3] };
     cache[key] = c;
     return c;
   };

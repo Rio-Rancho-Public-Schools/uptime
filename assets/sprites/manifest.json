@@ -500,6 +500,138 @@
     0.7668
    ],
    "scale": 1.2712
+  },
+  "shiv_idle_santa": {
+   "file": "shiv_idle_santa.png",
+   "width": 214,
+   "height": 453,
+   "anchor": [
+    0.4353,
+    0.9644
+   ],
+   "scale": 0.597,
+   "origHeight": 372
+  },
+  "shiv_walk_0_santa": {
+   "file": "shiv_walk_0_santa.png",
+   "width": 250,
+   "height": 455,
+   "anchor": [
+    0.5565,
+    0.9623
+   ],
+   "scale": 0.597,
+   "origHeight": 373
+  },
+  "shiv_walk_1_santa": {
+   "file": "shiv_walk_1_santa.png",
+   "width": 218,
+   "height": 453,
+   "anchor": [
+    0.4219,
+    0.9771
+   ],
+   "scale": 0.597,
+   "origHeight": 371
+  },
+  "shiv_walk_2_santa": {
+   "file": "shiv_walk_2_santa.png",
+   "width": 218,
+   "height": 453,
+   "anchor": [
+    0.3507,
+    0.963
+   ],
+   "scale": 0.597,
+   "origHeight": 372
+  },
+  "shiv_walk_3_santa": {
+   "file": "shiv_walk_3_santa.png",
+   "width": 210,
+   "height": 453,
+   "anchor": [
+    0.4522,
+    0.9762
+   ],
+   "scale": 0.597,
+   "origHeight": 372
+  },
+  "shiv_carry_santa": {
+   "file": "shiv_carry_santa.png",
+   "width": 244,
+   "height": 446,
+   "anchor": [
+    0.4968,
+    0.9643
+   ],
+   "scale": 0.597,
+   "origHeight": 413
+  },
+  "shiv_cheer_santa": {
+   "file": "shiv_cheer_santa.png",
+   "width": 256,
+   "height": 458,
+   "anchor": [
+    0.5412,
+    0.9626
+   ],
+   "scale": 0.597,
+   "origHeight": 376
+  },
+  "shiv_stunned_santa": {
+   "file": "shiv_stunned_santa.png",
+   "width": 257,
+   "height": 456,
+   "anchor": [
+    0.4949,
+    0.9646
+   ],
+   "scale": 0.597,
+   "origHeight": 375
+  },
+  "shiv_head_m0_santa": {
+   "file": "shiv_head_m0_santa.png",
+   "width": 297,
+   "height": 380,
+   "anchor": [
+    0.3727,
+    1.0182
+   ],
+   "scale": 0.9231,
+   "origHeight": 252
+  },
+  "shiv_head_m1_santa": {
+   "file": "shiv_head_m1_santa.png",
+   "width": 297,
+   "height": 380,
+   "anchor": [
+    0.3727,
+    1.0182
+   ],
+   "scale": 0.9231,
+   "origHeight": 252
+  },
+  "shiv_head_m2_santa": {
+   "file": "shiv_head_m2_santa.png",
+   "width": 297,
+   "height": 380,
+   "anchor": [
+    0.3727,
+    1.0182
+   ],
+   "scale": 0.9231,
+   "origHeight": 252
+  },
+  "shiv_head_m3_santa": {
+   "file": "shiv_head_m3_santa.png",
+   "width": 297,
+   "height": 380,
+   "anchor": [
+    0.3727,
+    1.0182
+   ],
+   "scale": 0.9231,
+   "origHeight": 252
   }
  }
 }

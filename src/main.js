@@ -162,7 +162,7 @@
   G.uiTap = function () { sfx('ui_tap'); };
   G.onAnyInput = function () { Au.unlock(); };
   var INTRO1 = 'Kris copies are heading for the DATA CENTER. GoatNando and your towers stop them.';
-  var HALL_INTRO = 'Hop across the hallway to the lit door and press SPACE or E, then mash it, to fix the ticket. Carts and buffers cost a coffee cup.';
+  var HALL_INTRO = 'Hop across the hallway and stand on the lit door to fix the ticket. Tap SPACE or E fast to fix it faster. Carts and buffers cost a coffee cup.';
   function hallMusic(H) { return H.adanLevel ? 'boss' : H.level >= 6 ? 'latewave' : 'gameplay'; }
   var ADAN_VO = ['adan_link', 'adan_push', 'adan_clicked'];
   G.sfx = sfx;

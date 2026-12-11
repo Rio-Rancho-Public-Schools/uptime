@@ -100,7 +100,7 @@
   // Every hazard in a lane moves at that lane's speed (nothing overtakes). The level multiplies speed and spawn rate up to
   // CAP_SPEED / CAP_DENS; tools/sim.js proves a crossing window still exists at every level up to 15.
   var HALL = {
-    CAP_SPEED: 1.4, SPEED_STEP: 0.04, CAP_DENS: 1.4, DENS_STEP: 0.04, TELEGRAPH: 0.8, FIX_TIME: 2.0, FIX_PRESS: 0.15, SPEED_FIX: 0.8, SPEED_BONUS: 50, ZIP_TIME: 0.35, CABLE_START: 1, CABLE_MAX: 2, LIVES: 3, CLEAR_T: 4.5, DASH_ROW: 0.4,
+    CAP_SPEED: 1.4, SPEED_STEP: 0.04, CAP_DENS: 1.4, DENS_STEP: 0.04, TELEGRAPH: 0.8, FIX_TIME: 1.0, FIX_PRESS: 0.25, SPEED_FIX: 0.5, SPEED_BONUS: 50, ZIP_TIME: 0.35, CABLE_START: 1, CABLE_MAX: 2, LIVES: 3, CLEAR_T: 4.5, DASH_ROW: 0.4,
     LANE: { 1: { speed: 140, every: 3.0, dir: 1 }, 2: { speed: 165, every: 3.6, dir: -1 }, 3: { speed: 110, every: 4.0, dir: 1 }, 4: { speed: 100, every: 3.0, dir: -1 } },
     // w = the sim hitbox length + 2 * HAZ_INSET (models3d.js HAZ_LEN is the drawn length = w - 24)
     KINDS: [
@@ -294,7 +294,7 @@
     ev(s, 'ticket', { x: cellX(col), y: ROW_Y[row], problem: H.ticket.problem });
   }
   // E / Space / the touch FIX button in HALL PASS (explicit presses only; standing still never starts a fix):
-  //  - on the lit ticket door: the first press starts the fix, every later press while fixing is a MASH press
+  //  - on the lit ticket door: the fix starts by itself when he stands there; every press while fixing is a MASH press
   //  - anywhere else: the CABLE HOOK (hallHook)
   function hallAct(s, mode) { // mode: undefined = E (press or hook), 'fix' = Space / FIX button / tap Shiv (press only), 'hook' = HOOK button (hook only)
     var H = s.hall, sh = s.shiv, T = H.ticket;
@@ -485,6 +485,12 @@
     if (H.phase === 'exit' && H.exitOpen && !sh.hop && sh.stunT <= 0 && sh.col === bc(s) - 1 && (sh.row === 0 || sh.row === 5)) { hallWingExit(s); return; }
     if (H.level === 1 && !H.hookUsed) H.hookTipT += dt;
     if (H.hookBuf > 0) { H.hookBuf -= dt; if (!sh.hop && sh.stunT <= 0 && !sh.queued) { H.hookBuf = 0; hallHook(s); } }
+    // standing on the lit door starts the fix by itself at the normal speed; Space/E taps only make it faster
+    var Ta = H.ticket;
+    if (H.fixT <= 0 && H.phase === 'run' && Ta && !sh.hop && sh.stunT <= 0 && !s.over && sh.col === Ta.col && sh.row === Ta.row) {
+      H.fixT = H.fixTotal; H.fixAge = 0; H.fixPresses = 0;
+      ev(s, 'fixStart', { x: cellX(Ta.col), y: ROW_Y[Ta.row], problem: Ta.problem, auto: true });
+    }
     if (H.fixT > 0) {
       var T = H.ticket;
       var giftStun = sh.stunT > 0 && sh.hitKind === 'gift' && !sh.hop; // a gift-card hit only knocks the progress back, it does not cancel the fix
