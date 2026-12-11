@@ -101,6 +101,12 @@ body.open .pop{opacity:1;transform:none}
 .sp-alt{opacity:0}
 .adan{--x:6.5;--y:3.05;--w:3.2;--h:4.3}
 .shiv{--x:9.7;--y:3.95;--w:2.4;--h:3.4;z-index:2}
+/* name tags so staff know who is who */
+.tag{z-index:5;display:flex;align-items:center;justify-content:center;color:#fff;letter-spacing:.06em;
+  font:900 calc(var(--u)*.4) "Arial Black",Impact,sans-serif;border:calc(var(--u)*.06) solid #fff;border-radius:calc(var(--u)*.16);
+  box-shadow:0 calc(var(--u)*.07) 0 rgba(0,0,0,.35)}
+.tag-adan{--x:7.25;--y:7.25;--w:1.7;--h:.62;background:#c8102e;transform:rotate(-3deg)}
+.tag-shiv{--x:10.05;--y:7.0;--w:1.7;--h:.62;background:#1f5fbf;transform:rotate(3deg)}
 .bubble{--x:11.6;--y:2.6;--w:3.9;--h:1.1;z-index:4;display:flex;align-items:center;justify-content:center;
   background:#fff;color:var(--red);border:calc(var(--u)*.07) solid #111;border-radius:calc(var(--u)*.4);
   font-family:var(--sans);font-weight:900;font-size:calc(var(--u)*.52);line-height:1;white-space:nowrap;
@@ -151,6 +157,8 @@ body:not(.open) .foot{color:#9db3dd;text-shadow:none}
   .from span{font-size:calc(var(--u)*.5)}
   .adan{--x:.5;--y:5.0;--w:4.2;--h:6.2}
   .shiv{--x:5.0;--y:6.8;--w:3.4;--h:4.4}
+  .tag-adan{--x:1.75;--y:10.9}
+  .tag-shiv{--x:5.85;--y:10.9}
   .bubble{--x:4.9;--y:5.0;--w:3.9;--h:1.4;font-size:calc(var(--u)*.62)}
   .gift .tag{font-size:calc(var(--u)*.3);max-width:calc(var(--u)*3.6)}
   .gift.real .tag{font-size:calc(var(--u)*.32)}

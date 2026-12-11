@@ -444,6 +444,16 @@ function spriteE(name) {
   if (m[4] && !E.hatFix) { E.hScale *= m[1] / m[4]; E.hatFix = true; } // Santa-hat canvas is taller: keep the figure's size
   return E;
 }
+// a paper name tag for the title cast ("SHIV", "ADAN"): a small sign card that stands in front of the character
+function nameTagE(txt, bg, ink) {
+  const cv = document.createElement('canvas'); cv.width = 300; cv.height = 110;
+  const g = cv.getContext('2d');
+  g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(4, 4, 292, 102, 18) : g.rect(4, 4, 292, 102); g.fill();
+  g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke();
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 64px "Arial Black",Impact,sans-serif';
+  g.fillText(txt, 150, 60);
+  return entry('nt|' + txt + bg, cv, cv.width, cv.height, 0.5, 1.0, 110);
+}
 function paintedE(pc) { return pc ? entry(pc.key, pc.canvas, pc.canvas.width, pc.canvas.height, pc.ax, pc.ay, 300) : null; }
 
 class Card {
@@ -1226,6 +1236,9 @@ R3.drawTitle = function (now, t, dt) {
   // Tyrus fixing a rack, EDIT sipping 10 SHOTS in the back
   card('title', 'tyrus').set(spriteE(now % 4 < 2.5 ? 'tyrus_fix' : 'tyrus_idle'), 1.15, false, false).at(wx(700), H_SERVER, wz(112), 1);
   card('title', 'edit').set(spriteE(Math.floor(now / 1.5) % 3 === 0 ? 'edit_sip' : 'edit_idle'), 1.0, false, false).at(wx(330), H_SERVER, wz(100), 1);
+  // name tags so staff know who is who
+  card('title', 'tagShiv').set(nameTagE('SHIV', '#1f5fbf', '#ffffff'), 0.42, false, false).at(wx(400), 0, wz(632), intro(0.5) * 0.2);
+  card('title', 'tagAdan').set(nameTagE('ADAN', '#c8102e', '#ffffff'), 0.42, false, false).at(wx(800), 0, wz(548), intro(1.0) * 0.2);
   void sv;
   Object.keys(pools).forEach(sweep);
   updateFx(dt, null);
