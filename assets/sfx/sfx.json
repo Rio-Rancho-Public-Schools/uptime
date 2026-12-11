@@ -1,0 +1,290 @@
+[
+ {
+  "name": "hop",
+  "file": "hop.mp3",
+  "dur": 0.157,
+  "loop": false
+ },
+ {
+  "name": "hop_land_carry",
+  "file": "hop_land_carry.mp3",
+  "dur": 0.209,
+  "loop": false
+ },
+ {
+  "name": "buy",
+  "file": "buy.mp3",
+  "dur": 0.47,
+  "loop": false
+ },
+ {
+  "name": "refund",
+  "file": "refund.mp3",
+  "dur": 0.444,
+  "loop": false
+ },
+ {
+  "name": "bonk",
+  "file": "bonk.mp3",
+  "dur": 0.287,
+  "loop": false
+ },
+ {
+  "name": "plug_in",
+  "file": "plug_in.mp3",
+  "dur": 0.418,
+  "loop": false
+ },
+ {
+  "name": "tower_popup",
+  "file": "tower_popup.mp3",
+  "dur": 0.418,
+  "loop": false
+ },
+ {
+  "name": "unplug_windup",
+  "file": "unplug_windup.mp3",
+  "dur": 1.959,
+  "loop": false
+ },
+ {
+  "name": "unplug_yank",
+  "file": "unplug_yank.mp3",
+  "dur": 0.549,
+  "loop": false
+ },
+ {
+  "name": "goat_spit",
+  "file": "goat_spit.mp3",
+  "dur": 0.235,
+  "loop": false
+ },
+ {
+  "name": "spit_hit",
+  "file": "spit_hit.mp3",
+  "dur": 0.157,
+  "loop": false
+ },
+ {
+  "name": "goat_bleat",
+  "file": "goat_bleat.mp3",
+  "dur": 0.418,
+  "loop": false
+ },
+ {
+  "name": "goat_chomp",
+  "file": "goat_chomp.mp3",
+  "dur": 0.627,
+  "loop": false
+ },
+ {
+  "name": "goat_scream",
+  "file": "goat_scream.mp3",
+  "dur": 0.914,
+  "loop": false
+ },
+ {
+  "name": "goat_scream_echo",
+  "file": "goat_scream_echo.mp3",
+  "dur": 1.202,
+  "loop": false
+ },
+ {
+  "name": "goat_bell_hooves",
+  "file": "goat_bell_hooves.mp3",
+  "dur": 0.784,
+  "loop": false
+ },
+ {
+  "name": "beacon_pulse",
+  "file": "beacon_pulse.mp3",
+  "dur": 0.522,
+  "loop": false
+ },
+ {
+  "name": "shredder_fire",
+  "file": "shredder_fire.mp3",
+  "dur": 0.522,
+  "loop": false
+ },
+ {
+  "name": "confetti_land",
+  "file": "confetti_land.mp3",
+  "dur": 0.47,
+  "loop": false
+ },
+ {
+  "name": "lock_fire",
+  "file": "lock_fire.mp3",
+  "dur": 0.313,
+  "loop": false
+ },
+ {
+  "name": "phone_dial",
+  "file": "phone_dial.mp3",
+  "dur": 0.366,
+  "loop": false
+ },
+ {
+  "name": "hold_music",
+  "file": "hold_music.mp3",
+  "dur": 1.959,
+  "loop": false
+ },
+ {
+  "name": "tyrus_tape",
+  "file": "tyrus_tape.mp3",
+  "dur": 0.418,
+  "loop": false
+ },
+ {
+  "name": "stamp_closed",
+  "file": "stamp_closed.mp3",
+  "dur": 0.366,
+  "loop": false
+ },
+ {
+  "name": "paper_plane",
+  "file": "paper_plane.mp3",
+  "dur": 0.549,
+  "loop": false
+ },
+ {
+  "name": "ticket_tick",
+  "file": "ticket_tick.mp3",
+  "dur": 0.104,
+  "loop": false
+ },
+ {
+  "name": "leak",
+  "file": "leak.mp3",
+  "dur": 0.731,
+  "loop": false
+ },
+ {
+  "name": "shiv_hit",
+  "file": "shiv_hit.mp3",
+  "dur": 0.444,
+  "loop": false
+ },
+ {
+  "name": "item_drop",
+  "file": "item_drop.mp3",
+  "dur": 0.34,
+  "loop": false
+ },
+ {
+  "name": "slip",
+  "file": "slip.mp3",
+  "dur": 0.522,
+  "loop": false
+ },
+ {
+  "name": "cart_roll",
+  "file": "cart_roll.mp3",
+  "dur": 2.038,
+  "loop": true
+ },
+ {
+  "name": "buffer_hum",
+  "file": "buffer_hum.mp3",
+  "dur": 2.038,
+  "loop": true
+ },
+ {
+  "name": "pickup",
+  "file": "pickup.mp3",
+  "dur": 0.444,
+  "loop": false
+ },
+ {
+  "name": "streak_up",
+  "file": "streak_up.mp3",
+  "dur": 0.392,
+  "loop": false
+ },
+ {
+  "name": "wave_banner",
+  "file": "wave_banner.mp3",
+  "dur": 0.522,
+  "loop": false
+ },
+ {
+  "name": "boss_roll_in",
+  "file": "boss_roll_in.mp3",
+  "dur": 1.202,
+  "loop": false
+ },
+ {
+  "name": "inbox_ping",
+  "file": "inbox_ping.mp3",
+  "dur": 0.418,
+  "loop": false
+ },
+ {
+  "name": "windup_tick",
+  "file": "windup_tick.mp3",
+  "dur": 0.078,
+  "loop": false
+ },
+ {
+  "name": "giant_click",
+  "file": "giant_click.mp3",
+  "dur": 0.366,
+  "loop": false
+ },
+ {
+  "name": "phone_buzz",
+  "file": "phone_buzz.mp3",
+  "dur": 0.836,
+  "loop": false
+ },
+ {
+  "name": "round_won",
+  "file": "round_won.mp3",
+  "dur": 0.601,
+  "loop": false
+ },
+ {
+  "name": "gift_drain",
+  "file": "gift_drain.mp3",
+  "dur": 0.575,
+  "loop": false
+ },
+ {
+  "name": "usb_sparkle",
+  "file": "usb_sparkle.mp3",
+  "dur": 0.627,
+  "loop": false
+ },
+ {
+  "name": "lamp_on",
+  "file": "lamp_on.mp3",
+  "dur": 0.444,
+  "loop": false
+ },
+ {
+  "name": "network_down",
+  "file": "network_down.mp3",
+  "dur": 2.456,
+  "loop": false
+ },
+ {
+  "name": "report_button",
+  "file": "report_button.mp3",
+  "dur": 0.366,
+  "loop": false
+ },
+ {
+  "name": "ui_tap",
+  "file": "ui_tap.mp3",
+  "dur": 0.104,
+  "loop": false
+ },
+ {
+  "name": "page_tear",
+  "file": "page_tear.mp3",
+  "dur": 0.418,
+  "loop": false
+ }
+]

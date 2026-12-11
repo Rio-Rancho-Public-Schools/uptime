@@ -1,0 +1,505 @@
+{
+ "note": "anchor = feet point as fractions of width/height (heads/props: ground-centre of the 1800x1500 render origin)",
+ "sprites": {
+  "shiv_idle": {
+   "file": "shiv_idle.png",
+   "width": 189,
+   "height": 372,
+   "anchor": [
+    0.4929,
+    0.9566
+   ],
+   "scale": 0.597
+  },
+  "shiv_walk_0": {
+   "file": "shiv_walk_0.png",
+   "width": 216,
+   "height": 373,
+   "anchor": [
+    0.6441,
+    0.954
+   ],
+   "scale": 0.597
+  },
+  "shiv_walk_1": {
+   "file": "shiv_walk_1.png",
+   "width": 189,
+   "height": 371,
+   "anchor": [
+    0.4866,
+    0.972
+   ],
+   "scale": 0.597
+  },
+  "shiv_walk_2": {
+   "file": "shiv_walk_2.png",
+   "width": 218,
+   "height": 372,
+   "anchor": [
+    0.3507,
+    0.955
+   ],
+   "scale": 0.597
+  },
+  "shiv_walk_3": {
+   "file": "shiv_walk_3.png",
+   "width": 189,
+   "height": 372,
+   "anchor": [
+    0.5024,
+    0.971
+   ],
+   "scale": 0.597
+  },
+  "shiv_carry": {
+   "file": "shiv_carry.png",
+   "width": 244,
+   "height": 413,
+   "anchor": [
+    0.4968,
+    0.9614
+   ],
+   "scale": 0.597
+  },
+  "shiv_stunned": {
+   "file": "shiv_stunned.png",
+   "width": 257,
+   "height": 375,
+   "anchor": [
+    0.4949,
+    0.9569
+   ],
+   "scale": 0.597
+  },
+  "shiv_cheer": {
+   "file": "shiv_cheer.png",
+   "width": 256,
+   "height": 376,
+   "anchor": [
+    0.5412,
+    0.9544
+   ],
+   "scale": 0.597
+  },
+  "adan_boss_idle": {
+   "file": "adan_boss_idle.png",
+   "width": 296,
+   "height": 572,
+   "anchor": [
+    0.4932,
+    0.961
+   ],
+   "scale": 0.9589
+  },
+  "adan_boss_click": {
+   "file": "adan_boss_click.png",
+   "width": 372,
+   "height": 572,
+   "anchor": [
+    0.4878,
+    0.961
+   ],
+   "scale": 0.9589
+  },
+  "adan_boss_laugh": {
+   "file": "adan_boss_laugh.png",
+   "width": 404,
+   "height": 578,
+   "anchor": [
+    0.5157,
+    0.9577
+   ],
+   "scale": 0.9589
+  },
+  "adan_boss_hurt": {
+   "file": "adan_boss_hurt.png",
+   "width": 531,
+   "height": 580,
+   "anchor": [
+    0.5693,
+    0.9461
+   ],
+   "scale": 0.9589
+  },
+  "adan_boss_defeated": {
+   "file": "adan_boss_defeated.png",
+   "width": 318,
+   "height": 575,
+   "anchor": [
+    0.3867,
+    0.9493
+   ],
+   "scale": 0.9589
+  },
+  "adan_head_m0": {
+   "file": "adan_head_m0.png",
+   "width": 290,
+   "height": 252,
+   "anchor": [
+    0.4941,
+    1.0714
+   ],
+   "scale": 0.96
+  },
+  "adan_head_m1": {
+   "file": "adan_head_m1.png",
+   "width": 290,
+   "height": 252,
+   "anchor": [
+    0.4941,
+    1.0714
+   ],
+   "scale": 0.96
+  },
+  "adan_head_m2": {
+   "file": "adan_head_m2.png",
+   "width": 290,
+   "height": 252,
+   "anchor": [
+    0.4941,
+    1.0714
+   ],
+   "scale": 0.96
+  },
+  "adan_head_m3": {
+   "file": "adan_head_m3.png",
+   "width": 290,
+   "height": 252,
+   "anchor": [
+    0.4941,
+    1.0714
+   ],
+   "scale": 0.96
+  },
+  "shiv_head_m0": {
+   "file": "shiv_head_m0.png",
+   "width": 214,
+   "height": 252,
+   "anchor": [
+    0.4939,
+    1.0275
+   ],
+   "scale": 0.9231
+  },
+  "shiv_head_m1": {
+   "file": "shiv_head_m1.png",
+   "width": 214,
+   "height": 252,
+   "anchor": [
+    0.4939,
+    1.0275
+   ],
+   "scale": 0.9231
+  },
+  "shiv_head_m2": {
+   "file": "shiv_head_m2.png",
+   "width": 214,
+   "height": 252,
+   "anchor": [
+    0.4939,
+    1.0275
+   ],
+   "scale": 0.9231
+  },
+  "shiv_head_m3": {
+   "file": "shiv_head_m3.png",
+   "width": 214,
+   "height": 252,
+   "anchor": [
+    0.4939,
+    1.0275
+   ],
+   "scale": 0.9231
+  },
+  "kris_zombie_walk_0": {
+   "file": "kris_zombie_walk_0.png",
+   "width": 368,
+   "height": 375,
+   "anchor": [
+    0.4773,
+    0.9565
+   ],
+   "scale": 0.6081
+  },
+  "kris_zombie_walk_1": {
+   "file": "kris_zombie_walk_1.png",
+   "width": 367,
+   "height": 378,
+   "anchor": [
+    0.4289,
+    0.9618
+   ],
+   "scale": 0.6081
+  },
+  "kris_zombie_walk_2": {
+   "file": "kris_zombie_walk_2.png",
+   "width": 368,
+   "height": 378,
+   "anchor": [
+    0.4145,
+    0.9441
+   ],
+   "scale": 0.6081
+  },
+  "kris_zombie_walk_3": {
+   "file": "kris_zombie_walk_3.png",
+   "width": 369,
+   "height": 376,
+   "anchor": [
+    0.4645,
+    0.9702
+   ],
+   "scale": 0.6081
+  },
+  "kris_zombie_hit": {
+   "file": "kris_zombie_hit.png",
+   "width": 320,
+   "height": 377,
+   "anchor": [
+    0.5071,
+    0.9386
+   ],
+   "scale": 0.6081
+  },
+  "kris_zombie_down": {
+   "file": "kris_zombie_down.png",
+   "width": 375,
+   "height": 325,
+   "anchor": [
+    0.1409,
+    0.5199
+   ],
+   "scale": 0.6081
+  },
+  "kris_normal_idle": {
+   "file": "kris_normal_idle.png",
+   "width": 192,
+   "height": 372,
+   "anchor": [
+    0.4937,
+    0.9561
+   ],
+   "scale": 0.6081
+  },
+  "tyrus_idle": {
+   "file": "tyrus_idle.png",
+   "width": 180,
+   "height": 372,
+   "anchor": [
+    0.4946,
+    0.9579
+   ],
+   "scale": 0.5687
+  },
+  "tyrus_fix": {
+   "file": "tyrus_fix.png",
+   "width": 258,
+   "height": 372,
+   "anchor": [
+    0.4134,
+    0.9579
+   ],
+   "scale": 0.5687
+  },
+  "tyrus_walk_0": {
+   "file": "tyrus_walk_0.png",
+   "width": 234,
+   "height": 374,
+   "anchor": [
+    0.5142,
+    0.9558
+   ],
+   "scale": 0.5687
+  },
+  "tyrus_walk_1": {
+   "file": "tyrus_walk_1.png",
+   "width": 179,
+   "height": 372,
+   "anchor": [
+    0.4942,
+    0.9701
+   ],
+   "scale": 0.5687
+  },
+  "goatnando_idle": {
+   "file": "goatnando_idle.png",
+   "width": 214,
+   "height": 272,
+   "anchor": [
+    0.4526,
+    0.9716
+   ],
+   "scale": 0.4326
+  },
+  "goatnando_trot_0": {
+   "file": "goatnando_trot_0.png",
+   "width": 212,
+   "height": 275,
+   "anchor": [
+    0.4711,
+    0.9688
+   ],
+   "scale": 0.4326
+  },
+  "goatnando_trot_1": {
+   "file": "goatnando_trot_1.png",
+   "width": 217,
+   "height": 270,
+   "anchor": [
+    0.4503,
+    0.99
+   ],
+   "scale": 0.4326
+  },
+  "goatnando_trot_2": {
+   "file": "goatnando_trot_2.png",
+   "width": 215,
+   "height": 272,
+   "anchor": [
+    0.4344,
+    0.9684
+   ],
+   "scale": 0.4326
+  },
+  "goatnando_trot_3": {
+   "file": "goatnando_trot_3.png",
+   "width": 209,
+   "height": 272,
+   "anchor": [
+    0.4551,
+    0.9875
+   ],
+   "scale": 0.4326
+  },
+  "goatnando_scream": {
+   "file": "goatnando_scream.png",
+   "width": 193,
+   "height": 282,
+   "anchor": [
+    0.5018,
+    0.9739
+   ],
+   "scale": 0.4326
+  },
+  "goatnando_spit": {
+   "file": "goatnando_spit.png",
+   "width": 214,
+   "height": 274,
+   "anchor": [
+    0.4526,
+    0.9724
+   ],
+   "scale": 0.4326
+  },
+  "goatnando_chew": {
+   "file": "goatnando_chew.png",
+   "width": 214,
+   "height": 272,
+   "anchor": [
+    0.4526,
+    0.9716
+   ],
+   "scale": 0.4326
+  },
+  "goatnando_head_scream": {
+   "file": "goatnando_head_scream.png",
+   "width": 179,
+   "height": 252,
+   "anchor": [
+    0.4914,
+    0.8175
+   ],
+   "scale": 0.6557
+  },
+  "edit_idle": {
+   "file": "edit_idle.png",
+   "width": 214,
+   "height": 372,
+   "anchor": [
+    0.4149,
+    0.9684
+   ],
+   "scale": 0.524
+  },
+  "edit_sip": {
+   "file": "edit_sip.png",
+   "width": 202,
+   "height": 373,
+   "anchor": [
+    0.4396,
+    0.9672
+   ],
+   "scale": 0.524
+  },
+  "edit_cup_stack": {
+   "file": "edit_cup_stack.png",
+   "width": 260,
+   "height": 381,
+   "anchor": [
+    0.5169,
+    0.9703
+   ],
+   "scale": 0.524
+  },
+  "cup_10shots": {
+   "file": "cup_10shots.png",
+   "width": 126,
+   "height": 212,
+   "anchor": [
+    0.4895,
+    0.8645
+   ],
+   "scale": 1.1364
+  },
+  "prop_laptop": {
+   "file": "prop_laptop.png",
+   "width": 229,
+   "height": 162,
+   "anchor": [
+    0.4981,
+    1.0205
+   ],
+   "scale": 0.9317
+  },
+  "prop_netswitch": {
+   "file": "prop_netswitch.png",
+   "width": 390,
+   "height": 162,
+   "anchor": [
+    0.5054,
+    0.963
+   ],
+   "scale": 2.0548
+  },
+  "prop_patch_tangle": {
+   "file": "prop_patch_tangle.png",
+   "width": 142,
+   "height": 162,
+   "anchor": [
+    0.5357,
+    0.7061
+   ],
+   "scale": 1.0949
+  },
+  "prop_sparks": {
+   "file": "prop_sparks.png",
+   "width": 232,
+   "height": 162,
+   "anchor": [
+    0.4398,
+    0.9743
+   ],
+   "scale": 0.9146
+  },
+  "prop_mug": {
+   "file": "prop_mug.png",
+   "width": 189,
+   "height": 162,
+   "anchor": [
+    0.3748,
+    0.7668
+   ],
+   "scale": 1.2712
+  }
+ }
+}

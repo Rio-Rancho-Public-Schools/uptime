@@ -1,0 +1,298 @@
+[
+ {
+  "id": "shiv_first_install",
+  "speaker": "Shiv",
+  "text": "Plugged in.",
+  "file": "shiv_first_install.mp3",
+  "dur": 0.81,
+  "when": "First install"
+ },
+ {
+  "id": "shiv_buying",
+  "speaker": "Shiv",
+  "text": "On it.",
+  "file": "shiv_buying.mp3",
+  "dur": 0.627,
+  "when": "Buying"
+ },
+ {
+  "id": "shiv_coffee",
+  "speaker": "Shiv",
+  "text": "Coffee's up.",
+  "file": "shiv_coffee.mp3",
+  "dur": 0.862,
+  "when": "Coffee delivered"
+ },
+ {
+  "id": "shiv_replug",
+  "speaker": "Shiv",
+  "text": "Who unplugged this.",
+  "file": "shiv_replug.mp3",
+  "dur": 1.411,
+  "when": "Re-plugging a tower"
+ },
+ {
+  "id": "shiv_hit_cart",
+  "speaker": "Shiv",
+  "text": "Ow. Fine.",
+  "file": "shiv_hit_cart.mp3",
+  "dur": 1.724,
+  "when": "Hit by a cart"
+ },
+ {
+  "id": "shiv_quick_question",
+  "speaker": "Shiv",
+  "text": "...Sure. Go ahead.",
+  "file": "shiv_quick_question.mp3",
+  "dur": 1.332,
+  "when": "Quick Question hit"
+ },
+ {
+  "id": "shiv_streak3",
+  "speaker": "Shiv",
+  "text": "Clear hall.",
+  "file": "shiv_streak3.mp3",
+  "dur": 0.967,
+  "when": "Streak x3"
+ },
+ {
+  "id": "shiv_adan_windup",
+  "speaker": "Shiv",
+  "text": "Adan. No.",
+  "file": "shiv_adan_windup.mp3",
+  "dur": 1.541,
+  "when": "Adan's wind-up starts"
+ },
+ {
+  "id": "shiv_report_stamp",
+  "speaker": "Shiv",
+  "text": "Report it.",
+  "file": "shiv_report_stamp.mp3",
+  "dur": 0.862,
+  "when": "Picking the REPORT stamp"
+ },
+ {
+  "id": "shiv_deny",
+  "speaker": "Shiv",
+  "text": "Deny it.",
+  "file": "shiv_deny.mp3",
+  "dur": 0.914,
+  "when": "Delivering DENY"
+ },
+ {
+  "id": "shiv_wrong_item",
+  "speaker": "Shiv",
+  "text": "...No.",
+  "file": "shiv_wrong_item.mp3",
+  "dur": 0.601,
+  "when": "Wrong item delivered"
+ },
+ {
+  "id": "shiv_usb_jack",
+  "speaker": "Shiv",
+  "text": "Not in there.",
+  "file": "shiv_usb_jack.mp3",
+  "dur": 1.097,
+  "when": "USB to a tower jack"
+ },
+ {
+  "id": "shiv_uptime_low",
+  "speaker": "Shiv",
+  "text": "We are losing the network.",
+  "file": "shiv_uptime_low.mp3",
+  "dur": 1.489,
+  "when": "Uptime under 30%"
+ },
+ {
+  "id": "shiv_final",
+  "speaker": "Shiv",
+  "text": "...Yes. You did.",
+  "file": "shiv_final.mp3",
+  "dur": 1.541,
+  "when": "Final line"
+ },
+ {
+  "id": "adan_roll_in",
+  "speaker": "Adan",
+  "text": "Morning! Just checking my email.",
+  "file": "adan_roll_in.mp3",
+  "dur": 2.194,
+  "when": "Rolls in"
+ },
+ {
+  "id": "adan_link",
+  "speaker": "Adan",
+  "text": "Ooh. It says urgent.",
+  "file": "adan_link.mp3",
+  "dur": 2.09,
+  "when": "The Link"
+ },
+ {
+  "id": "adan_link_lands",
+  "speaker": "Adan",
+  "text": "I clicked it!",
+  "file": "adan_link_lands.mp3",
+  "dur": 0.94,
+  "when": "The Link lands"
+ },
+ {
+  "id": "adan_push",
+  "speaker": "Adan",
+  "text": "Approve... approve... make it stop.",
+  "file": "adan_push.mp3",
+  "dur": 3.709,
+  "when": "The Push"
+ },
+ {
+  "id": "adan_sticky",
+  "speaker": "Adan",
+  "text": "He asked nicely!",
+  "file": "adan_sticky.mp3",
+  "dur": 1.489,
+  "when": "The Sticky Note"
+ },
+ {
+  "id": "adan_goat_ate",
+  "speaker": "Adan",
+  "text": "Changing it. Now.",
+  "file": "adan_goat_ate.mp3",
+  "dur": 1.776,
+  "when": "After the goat eats it"
+ },
+ {
+  "id": "adan_gift_cards",
+  "speaker": "Adan",
+  "text": "He says hurry!",
+  "file": "adan_gift_cards.mp3",
+  "dur": 1.332,
+  "when": "The Gift Cards"
+ },
+ {
+  "id": "adan_after_call",
+  "speaker": "Adan",
+  "text": "Huh. It wasn't him.",
+  "file": "adan_after_call.mp3",
+  "dur": 1.881,
+  "when": "After the call"
+ },
+ {
+  "id": "adan_usb",
+  "speaker": "Adan",
+  "text": "I found these in the parking lot!",
+  "file": "adan_usb.mp3",
+  "dur": 1.881,
+  "when": "The USB"
+ },
+ {
+  "id": "adan_bump",
+  "speaker": "Adan",
+  "text": "Sorry! Sorry.",
+  "file": "adan_bump.mp3",
+  "dur": 1.907,
+  "when": "Bumps Shiv with his chair"
+ },
+ {
+  "id": "adan_round_won",
+  "speaker": "Adan",
+  "text": "Oh. Good catch.",
+  "file": "adan_round_won.mp3",
+  "dur": 1.698,
+  "when": "A round is won"
+ },
+ {
+  "id": "adan_fight1_end",
+  "speaker": "Adan",
+  "text": "Ohhh. That was me.",
+  "file": "adan_fight1_end.mp3",
+  "dur": 2.09,
+  "when": "End of fight 1"
+ },
+ {
+  "id": "adan_finale",
+  "speaker": "Adan",
+  "text": "I reported it!",
+  "file": "adan_finale.mp3",
+  "dur": 1.176,
+  "when": "Finale"
+ },
+ {
+  "id": "kris_wave_start",
+  "speaker": "Kris",
+  "text": "And to be safe.",
+  "file": "kris_wave_start.mp3",
+  "dur": 1.437,
+  "when": "Wave start (wave 1 always)"
+ },
+ {
+  "id": "kris_fix_that",
+  "speaker": "Kris",
+  "text": "I can fix that.",
+  "file": "kris_fix_that.mp3",
+  "dur": 0.993,
+  "when": "Random, walking"
+ },
+ {
+  "id": "kris_one_more",
+  "speaker": "Kris",
+  "text": "Just one more change.",
+  "file": "kris_one_more.mp3",
+  "dur": 1.724,
+  "when": "Random, walking"
+ },
+ {
+  "id": "kris_unplug",
+  "speaker": "Kris",
+  "text": "Unplugging it. To be safe.",
+  "file": "kris_unplug.mp3",
+  "dur": 2.064,
+  "when": "Unplugger's yank"
+ },
+ {
+  "id": "kris_spoof",
+  "speaker": "Kris",
+  "text": "Totally the boss.",
+  "file": "kris_spoof.mp3",
+  "dur": 1.384,
+  "when": "Spoof, before reveal"
+ },
+ {
+  "id": "kris_reply_all",
+  "speaker": "Kris",
+  "text": "Replying to all.",
+  "file": "kris_reply_all.mp3",
+  "dur": 1.384,
+  "when": "Reply-All bursting"
+ },
+ {
+  "id": "kris_closed",
+  "speaker": "Kris",
+  "text": "Ticket closed. Nice.",
+  "file": "kris_closed.mp3",
+  "dur": 2.011,
+  "when": "Closed (1 in 5)"
+ },
+ {
+  "id": "kris_real_copier",
+  "speaker": "Kris",
+  "text": "Who used the copier?",
+  "file": "kris_real_copier.mp3",
+  "dur": 1.437,
+  "when": "The real Kris, win screen"
+ },
+ {
+  "id": "hold_please",
+  "speaker": "Hold voice",
+  "text": "...please hold.",
+  "file": "hold_please.mp3",
+  "dur": 0.81,
+  "when": "A Hold Line puts an enemy on hold (1 in 3, rate-limited)"
+ },
+ {
+  "id": "goat_name",
+  "speaker": "GoatNando",
+  "text": "GoatNando",
+  "file": "goat_name.mp3",
+  "dur": 1.149,
+  "when": "Title screen as he trots in; when a run begins; on the win screen (three uses)"
+ }
+]

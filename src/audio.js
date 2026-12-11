@@ -1,0 +1,170 @@
+/* Web Audio: three buses (music, sfx, voice), unlocked on first input. Every file is optional: a missing
+ * manifest or file is silent, never an error. Over file:// (no fetch) music falls back to <audio> elements. */
+(function () {
+  'use strict';
+  var U = window.UPTIME = window.UPTIME || {};
+  var Au = U.Audio = { ready: false, muted: false, vol: { music: 0.6, sfx: 0.8, vo: 1.0 }, vo: {}, voByText: {}, sfxList: {}, music: {} };
+  var ac = null, master, bus = {}, buffers = {}, cur = null, curKey = null, duckT = 0, htmlMusic = null, unlocked = false;
+  var canFetch = location.protocol !== 'file:';
+
+  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+  Au.init = function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      ac = new AC();
+      master = ac.createGain(); master.connect(ac.destination);
+      ['music', 'sfx', 'vo'].forEach(function (k) { bus[k] = ac.createGain(); bus[k].connect(master); });
+      // music goes through a ducker
+      bus.duck = ac.createGain(); bus.duck.connect(bus.music);
+      Au.applyVolumes();
+    } catch (e) { ac = null; }
+    if (canFetch) loadManifests();
+  };
+
+  Au.unlock = function () {
+    if (unlocked) return;
+    unlocked = true;
+    if (ac && ac.state === 'suspended') ac.resume();
+    Au.ready = true;
+    if (Au.pendingMusic) { var p = Au.pendingMusic; Au.pendingMusic = null; Au.playMusic(p); }
+  };
+
+  Au.applyVolumes = function () {
+    if (!ac) { if (htmlMusic) htmlMusic.volume = Au.muted ? 0 : Au.vol.music * 0.8; return; }
+    var t = ac.currentTime;
+    master.gain.setTargetAtTime(Au.muted ? 0 : 1, t, 0.02);
+    bus.music.gain.setTargetAtTime(Au.vol.music * 0.7, t, 0.05);
+    bus.sfx.gain.setTargetAtTime(Au.vol.sfx * 0.85, t, 0.02);
+    bus.vo.gain.setTargetAtTime(Au.vol.vo, t, 0.02);
+    if (htmlMusic) htmlMusic.volume = Au.muted ? 0 : Au.vol.music * 0.7;
+  };
+
+  function getJSON(url, cb) {
+    fetch(url, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) cb(j); }).catch(function () {});
+  }
+  function getBuf(url, cb) {
+    if (!ac || !canFetch) return;
+    if (buffers[url]) { cb(buffers[url]); return; }
+    fetch(url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(function (ab) { return new Promise(function (res, rej) { ac.decodeAudioData(ab, res, rej); }); })
+      .then(function (b) { buffers[url] = b; cb(b); }).catch(function () {});
+  }
+
+  function loadManifests() {
+    getJSON('assets/music/music.json', function (m) {
+      Object.keys(m).forEach(function (k) { if (k[0] !== '_' && m[k] && m[k].file) Au.music[k] = m[k]; });
+      // decode the title track first, then the rest
+      ['anthem', 'gameplay', 'boss', 'victory', 'gameover', 'latewave', 'title'].forEach(function (k) { if (Au.music[k]) getBuf('assets/music/' + Au.music[k].file, function () {}); });
+    });
+    // sfx.json: accepts {name:{file}}, {name:"file"}, [{name,file}] or {sfx:[...]}
+    getJSON('assets/sfx/sfx.json', function (m) {
+      var list = Array.isArray(m) ? m : (Array.isArray(m.sfx) ? m.sfx : null);
+      if (list) list.forEach(function (e) { if (e && (e.name || e.id)) Au.sfxList[e.name || e.id] = e.file || (e.name || e.id) + '.mp3'; });
+      else Object.keys(m).forEach(function (k) { if (k[0] === '_') return; var v = m[k]; Au.sfxList[k] = typeof v === 'string' ? v : (v && v.file) || k + '.mp3'; });
+      Object.keys(Au.sfxList).forEach(function (k) { getBuf('assets/sfx/' + Au.sfxList[k], function () {}); });
+    });
+    // vo.json: [{id, speaker, text, file, dur, when}] or {lines:[...]} or {id:{...}}
+    getJSON('assets/vo/vo.json', function (m) {
+      var list = Array.isArray(m) ? m : (Array.isArray(m.lines) ? m.lines : Object.keys(m).filter(function (k) { return k[0] !== '_'; }).map(function (k) { var v = m[k]; if (v && !v.id) v.id = k; return v; }));
+      list.forEach(function (e) {
+        if (!e || !e.id) return;
+        Au.vo[e.id] = e;
+        if (e.text) Au.voByText[norm(e.text)] = e;
+        if (e.file) getBuf('assets/vo/' + e.file, function () {});
+      });
+    });
+  }
+
+  Au.hasVO = function (id, textLine) { return !!(Au.vo[id] || Au.voByText[norm(textLine)]); };
+  Au.findVO = function (id, textLine) { return Au.vo[id] || Au.voByText[norm(textLine)] || null; };
+
+  // looping beds (cart_roll, buffer_hum): one source each, kept running, volume follows the game
+  var loops = {};
+  Au.loop = function (name, vol) {
+    var L = loops[name];
+    if (!ac || !Au.ready) return;
+    vol = Au.muted ? 0 : Math.max(0, vol || 0);
+    if (!L) {
+      if (vol <= 0.001) return;
+      var f = Au.sfxList[name], b = f && buffers['assets/sfx/' + f]; if (!b) return;
+      var src = ac.createBufferSource(); src.buffer = b; src.loop = true;
+      src.loopStart = Math.min(0.06, b.duration / 4); src.loopEnd = Math.max(src.loopStart + 0.1, b.duration - 0.06);
+      var g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(bus.sfx); src.start();
+      L = loops[name] = { src: src, g: g };
+    }
+    L.g.gain.setTargetAtTime(vol, ac.currentTime, 0.12);
+  };
+  Au.sfx = function (name, o) {
+    if (!ac || !Au.ready || Au.muted) return;
+    var f = Au.sfxList[name]; if (!f) return;
+    var b = buffers['assets/sfx/' + f]; if (!b) return;
+    o = o || {};
+    var src = ac.createBufferSource(); src.buffer = b;
+    if (o.rate) src.playbackRate.value = o.rate;
+    var g = ac.createGain(); g.gain.value = o.vol == null ? 1 : o.vol;
+    src.connect(g); g.connect(bus.sfx); src.start();
+    return src;
+  };
+
+  Au.voice = function (entry, rate) {
+    if (!ac || !Au.ready || Au.muted || !entry || !entry.file) return 0;
+    var b = buffers['assets/vo/' + entry.file]; if (!b) return 0;
+    var src = ac.createBufferSource(); src.buffer = b;
+    if (rate) src.playbackRate.value = rate;
+    src.connect(bus.vo); src.start();
+    // duck music under the line
+    Au.duck(0.45, b.duration / (rate || 1));
+    return b.duration;
+  };
+
+  Au.duck = function (level, secs) {
+    if (!ac) return;
+    var t = ac.currentTime;
+    bus.duck.gain.cancelScheduledValues(t);
+    bus.duck.gain.setTargetAtTime(level, t, 0.03);
+    bus.duck.gain.setTargetAtTime(1, t + secs, 0.12);
+  };
+
+  Au.playMusic = function (key) {
+    if (curKey === key) return;
+    if (!unlocked) { Au.pendingMusic = key; return; }
+    Au.stopMusic(0.5);
+    curKey = key;
+    var m = Au.music[key];
+    if (!m && !canFetch) m = { file: key + '.mp3', loop: (key === 'victory' || key === 'gameover') ? null : [0, 0] };
+    if (!m) return;
+    var url = 'assets/music/' + m.file;
+    if (ac && canFetch) {
+      getBuf(url, function (b) {
+        if (curKey !== key) return;
+        var src = ac.createBufferSource(); src.buffer = b;
+        if (m.loop) { src.loop = true; src.loopStart = m.loop[0]; src.loopEnd = Math.min(b.duration, m.loop[1]); }
+        else if (key === 'anthem' || key === 'title') src.loop = true;
+        var g = ac.createGain(); g.gain.value = 0;
+        src.connect(g); g.connect(bus.duck);
+        g.gain.setTargetAtTime(1, ac.currentTime, 0.15);
+        src.start();
+        cur = { src: src, g: g };
+      });
+    } else {
+      try {
+        htmlMusic = new Audio(url);
+        htmlMusic.loop = !!m.loop || key === 'anthem';
+        htmlMusic.volume = Au.muted ? 0 : Au.vol.music * 0.7;
+        var pr = htmlMusic.play(); if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) { htmlMusic = null; }
+    }
+  };
+  Au.stopMusic = function (fade) {
+    curKey = null;
+    if (cur && ac) {
+      var c = cur; cur = null;
+      try { c.g.gain.setTargetAtTime(0, ac.currentTime, (fade || 0.3) / 3); c.src.stop(ac.currentTime + (fade || 0.3) + 0.1); } catch (e) {}
+    }
+    if (htmlMusic) { try { htmlMusic.pause(); } catch (e) {} htmlMusic = null; }
+  };
+  Au.currentMusic = function () { return curKey; };
+  Au.suspend = function (on) { if (!ac) return; if (on) ac.suspend(); else if (unlocked) ac.resume(); if (htmlMusic) { if (on) htmlMusic.pause(); else { var p = htmlMusic.play(); if (p && p.catch) p.catch(function () {}); } } };
+})();

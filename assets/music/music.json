@@ -1,0 +1,60 @@
+{
+ "title": {
+  "file": "title.mp3",
+  "suno_id": "c2b7bdae-daa4-4499-ac6b-0c1dfe390642",
+  "dur": 60.0,
+  "loop": null,
+  "use": "title screen (instrumental); groove lands at ~4 s"
+ },
+ "anthem": {
+  "file": "anthem.mp3",
+  "suno_id": "de552a5e-2e45-4c19-b378-cbd23a5e26ad",
+  "dur": 119.56,
+  "loop": null,
+  "use": "sung 'Don't Be Adan' anthem: title/attract screen and victory credits; first chorus at 32.6 s"
+ },
+ "gameplay": {
+  "file": "gameplay.mp3",
+  "suno_id": "886ea6fa-9354-4d04-a373-3dd580aa37c8",
+  "dur": 119.6,
+  "loop": [
+   15.0,
+   114.8
+  ],
+  "use": "waves 1-6; breakdown 60-75 s is calmer"
+ },
+ "latewave": {
+  "file": "latewave.mp3",
+  "suno_id": "db2e8627-1570-4769-964a-dd4fe2be0e3b",
+  "dur": 119.2,
+  "loop": [
+   15.0,
+   107.0
+  ],
+  "use": "late waves, no breakdown"
+ },
+ "boss": {
+  "file": "boss.mp3",
+  "suno_id": "cc423d70-d202-4aed-8898-1aff4a007626",
+  "dur": 119.6,
+  "loop": [
+   0.0,
+   119.6
+  ],
+  "use": "Adan boss fights"
+ },
+ "victory": {
+  "file": "victory.mp3",
+  "suno_id": "43fb6666-3934-4c8b-990e-d75ecb562b60",
+  "dur": 6.4,
+  "loop": null,
+  "use": "wave cleared / boss defeated sting"
+ },
+ "gameover": {
+  "file": "gameover.mp3",
+  "suno_id": "0b5ed187-2687-4d64-9c39-e825627f565a",
+  "dur": 5.6,
+  "loop": null,
+  "use": "network down sting"
+ }
+}
